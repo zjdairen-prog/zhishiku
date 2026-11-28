@@ -3820,3 +3820,9 @@ body {
 .admin-page > .card-grid {
   grid-template-columns: minmax(0, 1fr);
 }
+/* 设置页：MinerU 表单 */
+.settings-form {
+  display: grid;
+  gap: 16px;
+  max-width: 680px;
+}

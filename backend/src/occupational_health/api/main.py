@@ -21,6 +21,7 @@ from occupational_health.api.routes import (
     jobs,
     masking,
     search,
+    settings as settings_routes,
     system,
     taxonomy,
     taxonomy_admin,
@@ -140,6 +141,7 @@ def create_app(
     app.include_router(masking.router, prefix="/api/v1")
     app.include_router(taxonomy_admin.router, prefix="/api/v1")
     app.include_router(access_admin.router, prefix="/api/v1")
+    app.include_router(settings_routes.router, prefix="/api/v1")
 
     # MCP 客户端把基地址配成 https://域名/mcp，末尾补斜杠避免 404。
     from contextlib import asynccontextmanager

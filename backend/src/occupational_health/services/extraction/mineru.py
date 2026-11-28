@@ -31,6 +31,12 @@ from occupational_health.services.extraction.table_html import (
     rows_to_text,
 )
 from occupational_health.services.extraction.tables import TableSegment, table_id_for
+from occupational_health.services.mineru_config import (
+    MODE_CLOUD,
+    MODE_SELFHOSTED,
+    MineruConfig,
+    load_mineru_config,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -100,8 +106,9 @@ class ParsedPage:
 class MineruAdapter:
     """Parse a PDF with MinerU and return page text plus structured segments."""
 
-    def __init__(self, settings) -> None:
+    def __init__(self, settings, config: MineruConfig | None = None) -> None:
         self.settings = settings
+        self.mineru = config or load_mineru_config(settings)
         self.kit = Path(settings.mineru_kit_path)
         if not self.kit.is_absolute():
             self.kit = (Path.cwd() / self.kit).resolve()
@@ -110,6 +117,18 @@ class MineruAdapter:
 
     def available(self) -> bool:
         return self.kit.is_file()
+
+    def _page_ranges(self, page_count: int) -> list[tuple[int, int] | None]:
+        if self.mineru.remote:
+            # 云端解析按整份文档返回，传 --pages 也会返回全部页，避免重复上传与计费。
+            return [None]
+        segment_size = int(self.settings.mineru_segment_pages or 0)
+        if segment_size <= 0 or page_count <= segment_size:
+            return [None]
+        return [
+            (start, min(start + segment_size - 1, page_count))
+            for start in range(1, page_count + 1, segment_size)
+        ]
 
     def parse(
         self,
@@ -124,14 +143,7 @@ class MineruAdapter:
             raise FileNotFoundError(f"document not found: {file_path}")
 
         page_count = total_pages or _pdf_page_count(file_path)
-        segment_size = int(self.settings.mineru_segment_pages or 0)
-        if segment_size <= 0 or page_count <= segment_size:
-            segments: list[tuple[int, int] | None] = [None]
-        else:
-            segments = [
-                (start, min(start + segment_size - 1, page_count))
-                for start in range(1, page_count + 1, segment_size)
-            ]
+        segments = self._page_ranges(page_count)
 
         all_pages: list[dict] = []
         extensions: dict = {}
@@ -156,6 +168,33 @@ class MineruAdapter:
         pages = self._convert(merged, namespace)
         _merge_cross_page_tables(pages)
         return pages
+
+    def _build_command(
+        self,
+        file_path: Path,
+        output: Path,
+        page_range: tuple[int, int] | None,
+    ) -> list[str]:
+        command = [
+            str(self.kit),
+            "parse",
+            str(file_path),
+            "-o",
+            str(output),
+            "--format",
+            "middle_json",
+            "--tier",
+            self.mineru.tier,
+        ]
+        if self.mineru.mode == MODE_SELFHOSTED and self.mineru.remote_url:
+            command.extend(["--remote-url", self.mineru.remote_url])
+        elif self.mineru.mode == MODE_CLOUD:
+            command.append("--remote")
+        if self.mineru.api_key:
+            command.extend(["--api-key", self.mineru.api_key])
+        if page_range:
+            command.extend(["--pages", f"{page_range[0]}-{page_range[1]}"])
+        return command
 
     def _parse_segment(
         self,
@@ -183,19 +222,7 @@ class MineruAdapter:
             output = Path(tmp) / "output"
             output.mkdir(parents=True, exist_ok=True)
             log_path = Path(tmp) / "mineru.log"
-            command = [
-                str(self.kit),
-                "parse",
-                str(file_path),
-                "-o",
-                str(output),
-                "--format",
-                "middle_json",
-                "--tier",
-                self.settings.mineru_tier,
-            ]
-            if page_range:
-                command.extend(["--pages", f"{page_range[0]}-{page_range[1]}"])
+            command = self._build_command(file_path, output, page_range)
             env = os.environ.copy()
             env["MINERU_MODEL_SOURCE"] = self.settings.mineru_model_source
             env["MINERU_TELEMETRY_DISABLED"] = "1"

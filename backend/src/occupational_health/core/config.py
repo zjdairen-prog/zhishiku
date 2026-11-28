@@ -82,6 +82,10 @@ class Settings(BaseSettings):
     mineru_tier: str = "basic"  # flash / basic / standard / advanced
     mineru_kit_path: Path = Path(".mineru/Scripts/mineru-kit.exe")
     mineru_model_source: str = "modelscope"
+    # 云端解析：mineru.net 官方服务（mineru_remote）或自建 api-server（mineru_remote_url）
+    mineru_remote: bool = False
+    mineru_remote_url: str | None = None
+    mineru_api_key: SecretStr | None = None
     # 每多少页作为一个解析段；0 表示整份一次性解析（旧行为）。
     mineru_segment_pages: int = Field(default=10, ge=0, le=200)
     # 分段结果缓存，任务重试时跳过已解析的段，避免重复跑数分钟的模型推理。

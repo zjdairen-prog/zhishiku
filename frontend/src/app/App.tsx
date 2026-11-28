@@ -9,6 +9,7 @@ import { DocumentsPage } from '../pages/DocumentsPage';
 import { SearchPage } from '../pages/SearchPage';
 import { AdminPage } from '../pages/AdminPage';
 import { AccessPage } from '../pages/AccessPage';
+import { SettingsPage } from '../pages/SettingsPage';
 import { ChunkReviewPage } from '../pages/ChunkReviewPage';
 
 function PendingReviewBadge() {
@@ -34,6 +35,7 @@ export function App() {
               <NavLink to="/search">混合检索</NavLink>
               {principal.role === 'admin' && <NavLink to="/admin">运营管理</NavLink>}
               {principal.role === 'admin' && <NavLink to="/access">接入管理</NavLink>}
+              {principal.role === 'admin' && <NavLink to="/settings">设置</NavLink>}
             </nav>
             <div className="sidebar-footer">
               <span className="sidebar-user">
@@ -52,6 +54,7 @@ export function App() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/access" element={<AccessPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
