@@ -35,16 +35,16 @@ def test_progress_is_capped_below_completion() -> None:
     assert _estimate_progress(log) <= 0.9
 
 
-def test_equation_block_keeps_latex_on_one_line() -> None:
+def test_equation_block_keeps_formula_on_one_line() -> None:
     block = {
         "type": "equation",
         "content": r"L_{\mathrm{P}}=L_{\mathrm{w}}+10 \cdot \lg \left(\frac{Q}{4 \pi r^{2}}\right)\tag{5.2.2-1}",
     }
     result = _block_text(block)
     assert "\n" not in result
-    assert result.startswith("$$")
-    assert result.endswith("$$")
-    assert r"\frac{Q}{4 \pi r^{2}}" in result
+    # 公式必须落成可读文本，不能把 LaTeX 源码写进块文本。
+    assert "$" not in result and "\\" not in result
+    assert result == "L_P=L_w+10·lg(Q/4πr²)"
 
 
 def test_inline_equation_stays_inside_sentence() -> None:
@@ -58,4 +58,4 @@ def test_inline_equation_stays_inside_sentence() -> None:
     }
     result = _block_text(block)
     assert "\n" not in result
-    assert result == r"式中的 $S_{\mathrm{G}i}$ 为某一车间的面积。"
+    assert result == "式中的 S_(Gi) 为某一车间的面积。"

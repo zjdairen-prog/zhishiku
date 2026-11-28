@@ -87,7 +87,7 @@ export function Alert({
   );
 }
 
-const STATUS_LABELS: Record<string, string> = {
+export const STATUS_LABELS: Record<string, string> = {
   searchable: '可检索',
   processing: '处理中',
   needs_review: '需复核',

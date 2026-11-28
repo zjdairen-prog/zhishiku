@@ -18,7 +18,6 @@ from occupational_health.api.routes import (
     dashboard,
     document_management,
     documents,
-    job_management,
     jobs,
     masking,
     search,
@@ -137,7 +136,6 @@ def create_app(
     app.include_router(taxonomy.router, prefix="/api/v1")
     app.include_router(search.router, prefix="/api/v1")
     app.include_router(document_management.router, prefix="/api/v1")
-    app.include_router(job_management.router, prefix="/api/v1")
     app.include_router(versions.router, prefix="/api/v1")
     app.include_router(masking.router, prefix="/api/v1")
     app.include_router(taxonomy_admin.router, prefix="/api/v1")

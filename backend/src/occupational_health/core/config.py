@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     child_chunk_target_tokens: int = Field(default=220, ge=64)
     child_chunk_max_tokens: int = Field(default=320, ge=128)
     child_chunk_overlap_tokens: int = Field(default=40, ge=0)
+    # 子块按句子切分（一句一块），配合父块保证语义完整与命中精度。
+    child_sentence_level: bool = True
     # 页面文本层达到该字符数即视为可用；仅完全没有文本层时才回退 OCR。
     text_layer_min_chars: int = Field(default=1, ge=0)
     ocr_low_confidence: float = Field(default=0.75, ge=0, le=1)

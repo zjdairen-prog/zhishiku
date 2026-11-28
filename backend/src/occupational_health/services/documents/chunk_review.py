@@ -126,6 +126,7 @@ def _regenerate_children(db, job: ProcessingJob) -> int:
         settings.child_chunk_max_tokens,
         settings.child_chunk_overlap_tokens,
         ordinal_start=max((parent.ordinal for parent in parents), default=-1) + 1,
+        sentence_level=settings.child_sentence_level,
     )
     parent_by_ordinal = {parent.ordinal: parent for parent in parents}
     for child in children:
@@ -138,7 +139,11 @@ def _regenerate_children(db, job: ProcessingJob) -> int:
                 document_id=job.document_id,
                 version_id=job.version_id,
                 pipeline_revision=job.pipeline_revision,
-                chunker_version=parent.chunker_version,
+                chunker_version=(
+                    "parent-child-v2"
+                    if settings.child_sentence_level
+                    else parent.chunker_version
+                ),
                 chunk_role=ChunkRole.CHILD.value,
                 parent_chunk_id=str(parent.id),
                 ordinal=child["ordinal"],

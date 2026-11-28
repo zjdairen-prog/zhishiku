@@ -10,11 +10,9 @@ import {
   Button,
   Card,
   CardGrid,
-  CardStack,
   EmptyState,
   PageHeader,
-  Pagination,
-  StatusBadge,
+  STATUS_LABELS,
 } from '../components/ui';
 
 const STATUS_FILTERS = [
@@ -32,12 +30,6 @@ const TABS = [
 
 type Tab = (typeof TABS)[number]['value'];
 
-function formatDate(value: string | null | undefined) {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : `${date.getMonth() + 1}月${date.getDate()}日`;
-}
-
 export function DocumentsPage() {
   const { documentId } = useParams();
   const [searchParams] = useSearchParams();
@@ -46,9 +38,7 @@ export function DocumentsPage() {
   const linkPage = Number.parseInt(searchParams.get('page') ?? '', 10) || 1;
   const linkPageEnd = Number.parseInt(searchParams.get('page_end') ?? '', 10) || 0;
   const [documents, setDocuments] = useState<Document[]>([]);
-  const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
   const [status, setStatus] = useState('');
   const [selected, setSelected] = useState<Document | null>(null);
   const [report, setReport] = useState<Quality | null>(null);
@@ -57,11 +47,10 @@ export function DocumentsPage() {
   const [linkError, setLinkError] = useState('');
 
   const refresh = useCallback(async () => {
-    const response = await listDocuments({ page, status: status || undefined });
+    const response = await listDocuments({ page: 1, page_size: 100, status: status || undefined });
     setDocuments(response.data.items);
     setTotal(response.data.meta.total);
-    setTotalPages(response.data.meta.total_pages);
-  }, [page, status]);
+  }, [status]);
 
   useEffect(() => {
     const id = window.setTimeout(() => { void refresh().catch(() => {}); }, 0);
@@ -173,7 +162,6 @@ export function DocumentsPage() {
               value={status}
               onChange={(event) => {
                 setStatus(event.target.value);
-                setPage(1);
               }}
             >
               {STATUS_FILTERS.map((item) => (
@@ -182,68 +170,50 @@ export function DocumentsPage() {
             </select>
           </label>
         }
-        meta={`第 ${page} / ${Math.max(totalPages, 1)} 页 · 共 ${total} 篇`}
+        meta={`共 ${total} 篇`}
       />
 
       {linkError && <Alert tone="danger">{linkError}</Alert>}
 
       <CardGrid>
-        <CardStack span={5}>
-          <Card
-            eyebrow="INGEST / 01"
-            title="上传文档"
-            description="默认固定大小切分，可按需调整切分参数。"
-          >
-            <UploadForm onUploaded={() => void refresh()} />
-          </Card>
-
-          <Card
-            eyebrow="INDEX / 02"
-            title="文档列表"
-            description="选择文档后，右侧会展示详情、质量与页面预览。"
-            actions={<span className="chart-note">{total} 篇</span>}
-          >
-            {documents.length === 0 ? (
-              <EmptyState title="暂无文档">
-                {status ? '该状态下没有文档，换个筛选条件试试。' : '上传第一份职业健康文档开始建立知识库。'}
-              </EmptyState>
-            ) : (
-              <ul className="document-list" aria-live="polite">
-                {documents.map((document) => (
-                  <li key={document.id}>
-                    <button
-                      className={`document-item${selected?.id === document.id ? ' is-active' : ''}`}
-                      onClick={() => void open(document)}
-                      aria-current={selected?.id === document.id ? 'true' : undefined}
-                    >
-                      <span className="document-item-head">
-                        <strong>{document.title}</strong>
-                        <StatusBadge value={document.status} />
-                      </span>
-                      <span className="document-item-meta">
-                        {document.category?.name ?? '未设场景'}
-                        {document.tags.length > 0 && ` · ${document.tags.map((tag) => tag.name).join('、')}`}
-                        {` · ${formatDate(document.created_at)}`}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Pagination page={page} totalPages={totalPages} onChange={setPage} />
-          </Card>
-        </CardStack>
+        <Card
+          span={6}
+          eyebrow="INGEST / 01"
+          title="上传文档"
+          description="默认语义父子块切分，可按需调整切分参数。"
+        >
+          <UploadForm onUploaded={() => void refresh()} />
+        </Card>
 
         <Card
-          span={7}
-          eyebrow="INSPECT / 03"
+          span={6}
+          eyebrow="INSPECT / 02"
           title={selected ? selected.title : '文档详情'}
-          description={selected ? '在同一张卡片内切换详情、质量报告与页面预览。' : '从左侧列表选择一篇文档开始检查。'}
+          description={selected ? '在同一张卡片内切换详情、质量报告与页面预览。' : '从上方下拉框选择一篇文档开始检查。'}
           actions={selected ? <Button variant="secondary" onClick={close}>关闭</Button> : undefined}
         >
+          <label className="field document-picker">
+            <span>选择文档</span>
+            <select
+              value={selected?.id ?? ''}
+              onChange={(event) => {
+                const next = documents.find((item) => item.id === event.target.value);
+                if (next) void open(next);
+                else close();
+              }}
+            >
+              <option value="">从 {total} 篇文档中选择…</option>
+              {documents.map((document) => (
+                <option key={document.id} value={document.id}>
+                  {document.title}（{STATUS_LABELS[document.status] ?? document.status}）
+                </option>
+              ))}
+            </select>
+          </label>
+
           {!selected ? (
             <EmptyState title="未选择文档">
-              左侧列表中的每一篇文档都可在此核对切分结果、质量指标与页面文本。
+              从上方下拉框选择一篇文档，可在此核对切分结果、质量指标与页面文本。
             </EmptyState>
           ) : (
             <>

@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -817,8 +817,21 @@ class DocumentService:
             job.status = JobStatus.CANCELLED
             job.finished_at = utcnow()
             document = db.get(Document, job.document_id)
-            if document and document.status == DocumentStatus.PROCESSING:
-                document.status = DocumentStatus.NEEDS_REVIEW
+            if document:
+                # 递增 epoch：已排队的 finalize 任务会在 publish 的 epoch 校验处失败，
+                # 避免用户取消后仍把切分结果向量化入库。
+                document.activation_epoch += 1
+                if document.status == DocumentStatus.PROCESSING:
+                    document.status = DocumentStatus.NEEDS_REVIEW
+            if job.version_id:
+                # 本次运行产生的块都尚未发布；旧版本（其他 revision）不受影响。
+                db.execute(
+                    delete(Chunk).where(
+                        Chunk.version_id == job.version_id,
+                        Chunk.pipeline_revision == job.pipeline_revision,
+                        Chunk.index_visible.is_(False),
+                    )
+                )
             db.commit()
             response = _job_dict(job, _job_file_map(db, [job]).get(job.id))
         self._prune_job_history()

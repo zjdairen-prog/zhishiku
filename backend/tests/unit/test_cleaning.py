@@ -1,4 +1,4 @@
-from occupational_health.services.extraction.cleaning import clean_text
+from occupational_health.services.extraction.cleaning import clean_text, correct_ocr_text
 
 
 def test_clean_text_keeps_paragraph_breaks() -> None:
@@ -40,3 +40,18 @@ def test_clean_text_keeps_table_rows() -> None:
     raw = "| 物质 | 限值 |\n| --- | --- |\n| 苯 | 6 |"
     cleaned, _ = clean_text(raw)
     assert "| 苯 | 6 |" in cleaned
+
+
+def test_known_ocr_errors_are_corrected() -> None:
+    # GBZ 159-2004 第 4 页（带水印扫描件）被 MinerU 读错，5℃ 整段丢失。
+    raw = "在采样点漏度假和高于35℃、大气压低 98.8kPa 和高于103.4kPa时"
+    cleaned, _ = clean_text(raw)
+    assert "在采样点温度低于 5℃和高于35℃" in cleaned
+    assert "漏度假" not in cleaned
+    assert "大气压低于 98.8kPa" in cleaned
+
+
+def test_old_ocr_phrases_are_rewritten_in_queries() -> None:
+    # 旧检索词沿用 OCR 误读写法，查询侧按同一张校正表还原。
+    assert correct_ocr_text("采样点漏度") == "采样点温度"
+    assert correct_ocr_text("采样点漏度假") == "采样点温度低于 5℃"

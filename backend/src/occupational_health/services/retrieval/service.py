@@ -17,8 +17,12 @@ from occupational_health.db.models.taxonomy import (
 from occupational_health.db.session import SessionLocal
 from occupational_health.services.retrieval.fusion import reciprocal_rank_fusion
 from occupational_health.services.retrieval.highlights import find_highlights
-from occupational_health.services.retrieval.terms import extract_exact_terms
+from occupational_health.services.retrieval.terms import (
+    extract_exact_terms,
+    verbatim_coverage,
+)
 from occupational_health.services.retrieval.validation import validate_query
+from occupational_health.services.extraction.cleaning import correct_ocr_text
 from occupational_health.services.extraction.table_html import expand_rows, parse_html_table
 from occupational_health.services.retrieval.visibility import visible_chunks
 
@@ -51,6 +55,8 @@ class RetrievalService:
             top_k,
             self.settings.max_top_k,
         )
+        # 旧措辞里的 OCR 误读（如"采样点漏度"）在查询侧按同一张校正表还原。
+        query = correct_ocr_text(query) or query
         started = time.perf_counter()
         qdrant_filter = self._build_filter(filters)
         # 显式过滤后候选池可以减半；自动场景只加权，不缩小范围。
@@ -149,21 +155,33 @@ class RetrievalService:
             if not child or not child.get("parent_chunk_id"):
                 record = child
                 target_id = child_id
+                display = child
             else:
                 target_id = uuid.UUID(child["parent_chunk_id"])
                 record = parents.get(target_id)
+                display = child
                 if not record:
                     record = child
                     target_id = child_id
             if not record or target_id in seen_targets:
                 continue
             seen_targets.add(target_id)
-            text = record["raw_text"] if include_raw else record["text"]
+            context_text = record["raw_text"] if include_raw else record["text"]
+            # 正文块展示命中的句子子块；整段父块放在 parent_text 里供「上下文」查看。
+            if record["block_type"] == "table":
+                text = context_text
+                parent_text = None
+            else:
+                text = display["raw_text"] if include_raw else display["text"]
+                parent_text = context_text if display is not record else None
             context = contexts.get(record["document_id"], {})
             common = {
-                "chunk_id": str(target_id),
+                # chunk_id 指向命中的句子块，前端据此在原文里高亮这一句。
+                "chunk_id": str(child_id) if display is not record else str(target_id),
+                "parent_chunk_id": str(target_id) if display is not record else None,
                 "matched_chunk_id": str(child_id),
                 "text": text,
+                "parent_text": parent_text,
                 "document_id": str(record["document_id"]),
                 "document_name": context.get("name", ""),
                 "version_number": record["version_number"],
@@ -191,7 +209,9 @@ class RetrievalService:
             if common.get("lifecycle_status") in {"replaced", "abolished", "superseded"}:
                 boost *= 0.8
             # 自动场景、修改单和状态只改变排序，不参与 Qdrant 过滤。
-            rank_score = _score * boost
+            # RRF 分数区间很窄（1/61 与 1/110 只差一倍），整句粘贴时逐字重合的块
+            # 常被语义噪声压到后面，这里按重合比例额外加权（按父块全文计算，保持稳定）。
+            rank_score = _score * boost * (1 + 4 * verbatim_coverage(query, context_text))
             # 整表一个 chunk；历史 table_row / table_summary 按普通文本块兼容返回。
             if record["block_type"] == "table":
                 item = {**common, "kind": "table", "table": _table_payload(record)}

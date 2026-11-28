@@ -3628,6 +3628,10 @@ body {
   .access-create.is-four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .documents-page .card-grid > .card.span-6 {
+    grid-column: span 12;
+  }
 }
 
 @media (max-width: 560px) {
@@ -3663,6 +3667,16 @@ body {
 .upload-selected .link-button {
   margin-left: 4px;
 }
+
+/* 文档页：详情卡片内的文档下拉选择器 */
+.documents-page .document-picker {
+  margin: 0 0 4px;
+}
+
+.documents-page .document-picker select {
+  width: 100%;
+}
+
 @media (min-width: 901px) and (min-height: 700px) {
 /* 文档与质量：整页锁定一屏，卡片内部各自滚动，窄屏仍按自然流 */
 .documents-page {
@@ -3683,25 +3697,7 @@ body {
   min-height: 0;
 }
 
-.documents-page .card-stack {
-  height: 100%;
-  min-height: 0;
-  align-content: stretch;
-  grid-template-columns: 1fr;
-  grid-template-rows: minmax(0, 44fr) minmax(0, 56fr);
-}
-
-/* 保持左侧上传/列表上下排列，右侧详情各占 5/7，不被 1200 断点改成两行 */
-.documents-page .card-grid > .card-stack.span-5 {
-  grid-column: span 5;
-}
-
-.documents-page .card-grid > .card.span-7 {
-  grid-column: span 7;
-}
-
-.documents-page .card,
-.documents-page .card-stack > .card {
+.documents-page .card {
   height: 100%;
   min-height: 0;
 }
@@ -3727,12 +3723,6 @@ body {
   overflow-y: auto;
   scrollbar-width: thin;
   padding-right: 4px;
-}
-
-@media (max-height: 720px) {
-  .documents-page .card-stack {
-    grid-template-rows: minmax(0, 42fr) minmax(0, 58fr);
-  }
 }
 }
 

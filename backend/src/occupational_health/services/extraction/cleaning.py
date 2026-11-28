@@ -2,6 +2,10 @@ from __future__ import annotations
 
 import re
 
+from occupational_health.services.extraction.latex import (
+    normalize_inline_math,
+    normalize_units,
+)
 from occupational_health.services.extraction.tables import (
     is_table_row_line,
     normalize_table_rows,
@@ -13,6 +17,15 @@ FULLWIDTH_MAP = str.maketrans("，。！？；：" "''（）【】", ',.!?;:""()
 OCR_CORRECTIONS = {
     "警 SECEmg/m": "警报值 mg/m³",
     "检测误%F.S.)": "检测误差(%F.S.)",
+    # GBZ 159-2004 是带水印扫描件，MinerU 第 4 页把 4.8/4.9 条读错（与 RapidOCR 对照确定）。
+    "采样点漏度假": "采样点温度低于 5℃",
+    # 旧检索词里的同源误读，查询侧也按同一张表纠正。
+    "采样点漏度": "采样点温度",
+    "大气压低 98.8kPa": "大气压低于 98.8kPa",
+    "在意防业样品": "应注意防止样品",
+    "体积。 SRSN": "体积。",
+    "体积。SRSN": "体积。",
+    "体积. SRSN": "体积.",
 }
 
 
@@ -119,6 +132,9 @@ def clean_text(raw: str) -> tuple[str, int]:
         if paragraph
     ]
     normalized = "\n\n".join(cleaned).translate(FULLWIDTH_MAP).replace("\x00", "")
+    # MinerU 的行内公式是 ``$...$``，预览页与切分输入都不能保留 LaTeX 源码。
+    normalized = normalize_inline_math(normalized)
+    normalized = normalize_units(normalized)
     normalized = correct_ocr_text(normalized) or ""
     noise_chars = max(0, len(raw) - len(normalized))
     return normalized, noise_chars

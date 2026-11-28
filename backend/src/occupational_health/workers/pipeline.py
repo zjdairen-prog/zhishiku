@@ -36,6 +36,7 @@ from occupational_health.services.documents.auto_tagging import (
 )
 from occupational_health.services.embedding.client import EmbeddingClient
 from occupational_health.services.extraction.cleaning import clean_text, correct_ocr_text
+from occupational_health.services.extraction.latex import normalize_units
 from occupational_health.services.extraction.rapid_ocr import RapidOcrAdapter
 from occupational_health.services.extraction.quality import (
     PageQuality,
@@ -61,8 +62,16 @@ _CHUNKER_VERSION = {
     ChunkMode.STRUCTURE: "structure-v3",
     ChunkMode.SENTENCE: "sentence-v2",
     ChunkMode.FIXED: "fixed-v2",
-    ChunkMode.PARENT_CHILD: "parent-child-v1",
+    ChunkMode.PARENT_CHILD: "parent-child-v2",
 }
+# 关闭句子级子块时仍按原来的窗口切分版本记录，便于回溯。
+_WINDOW_CHILD_VERSION = "parent-child-v1"
+
+
+def _chunker_version(mode: ChunkMode, settings) -> str:
+    if mode == ChunkMode.PARENT_CHILD and not settings.child_sentence_level:
+        return _WINDOW_CHILD_VERSION
+    return _CHUNKER_VERSION[mode]
 
 
 def _is_pdf(path: Path) -> bool:
@@ -88,6 +97,35 @@ def _embedding_text(chunk: Chunk, max_tokens: int) -> str:
         kept.append(line)
         total += cost
     return "\n".join(kept)
+
+
+def point_payload(chunk: Chunk, document: Document, tag_ids: list[str]) -> dict:
+    """Qdrant payload for one chunk（重切分的维护脚本复用同一份字段）。"""
+    return {
+        "chunk_id": str(chunk.id),
+        "document_id": str(chunk.document_id),
+        "version_id": str(chunk.version_id),
+        "pipeline_revision": str(chunk.pipeline_revision),
+        "category_id": str(document.category_id),
+        "tag_ids": tag_ids,
+        "lifecycle_status": document.lifecycle_status.value,
+        "document_role": document.document_role.value,
+        "standard_no": document.standard_no,
+        "effective_date": _iso(document.effective_date)
+        if document.effective_date
+        else None,
+        "uploaded_at": _iso(document.created_at),
+        "page_start": chunk.page_start,
+        "page_end": chunk.page_end,
+        "index_visible": False,
+        "block_type": chunk.block_type,
+        "chunk_role": chunk.chunk_role,
+        "parent_chunk_id": chunk.parent_chunk_id,
+        "table_id": chunk.table_id,
+        "section_title": chunk.section_title,
+        "masked_text": chunk.masked_text,
+        "raw_text": chunk.raw_text,
+    }
 
 
 def process_document(job_id: uuid.UUID, file_path: Path, settings) -> None:
@@ -201,11 +239,11 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
                     # corrections to their text/HTML before chunking.
                     page_segments = {
                         number: [
-                            replace(
-                                segment,
-                                text=correct_ocr_text(segment.text) or "",
-                                html=correct_ocr_text(segment.html),
-                            )
+                        replace(
+                            segment,
+                            text=normalize_units(correct_ocr_text(segment.text) or ""),
+                            html=correct_ocr_text(segment.html),
+                        )
                             for segment in parsed.segments
                         ]
                         for number, parsed in mineru_pages.items()
@@ -372,6 +410,7 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
             child_target=settings.child_chunk_target_tokens,
             child_max_tokens=settings.child_chunk_max_tokens,
             child_overlap=settings.child_chunk_overlap_tokens,
+            child_sentence_level=settings.child_sentence_level,
         )
         chunks: list[Chunk] = []
         parent_id_by_ordinal: dict[int, uuid.UUID] = {}
@@ -395,7 +434,7 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
                 document_id=job.document_id,
                 version_id=job.version_id,
                 pipeline_revision=job.pipeline_revision,
-                chunker_version=_CHUNKER_VERSION[chunk_mode],
+                chunker_version=_chunker_version(chunk_mode, settings),
                 chunk_role=chunk_data.get("chunk_role", "leaf"),
                 parent_chunk_id=(
                     str(parent_id_by_ordinal[chunk_data["parent_ordinal"]])
@@ -512,6 +551,16 @@ def finalize_document(job_id: uuid.UUID, settings) -> None:
 
 
 def _embed_and_publish(job, document, settings, indexer: QdrantIndexer, db) -> None:
+    # 任务被取消或已被新请求取代时直接退出：cancel_job 已删除未发布块并递增
+    # activation_epoch，这里若继续走“没有可入库的块”分支会把在线旧版本置为待复核。
+    db.refresh(job)
+    document = db.get(Document, job.document_id) or document
+    if job.status == JobStatus.CANCELLED:
+        _LOGGER.info("skip embedding for cancelled job %s", job.id)
+        return
+    if job.target_activation_epoch != document.activation_epoch:
+        _LOGGER.info("skip embedding for superseded job %s", job.id)
+        return
     # 重新读取，确保拿到人工编辑后的最新文本。
     chunks = list(
         db.scalars(
@@ -576,31 +625,7 @@ def _embed_and_publish(job, document, settings, indexer: QdrantIndexer, db) -> N
                     {
                         "id": chunk.id,
                         "vector": {"masked_dense": vector},
-                        "payload": {
-                            "chunk_id": str(chunk.id),
-                            "document_id": str(job.document_id),
-                            "version_id": str(job.version_id),
-                            "pipeline_revision": str(job.pipeline_revision),
-                            "category_id": str(document.category_id),
-                            "tag_ids": tag_ids,
-                            "lifecycle_status": document.lifecycle_status.value,
-                            "document_role": document.document_role.value,
-                            "standard_no": document.standard_no,
-                            "effective_date": _iso(document.effective_date)
-                            if document.effective_date
-                            else None,
-                            "uploaded_at": _iso(document.created_at),
-                            "page_start": chunk.page_start,
-                            "page_end": chunk.page_end,
-                            "index_visible": False,
-                            "block_type": chunk.block_type,
-                            "chunk_role": chunk.chunk_role,
-                            "parent_chunk_id": chunk.parent_chunk_id,
-                            "table_id": chunk.table_id,
-                            "section_title": chunk.section_title,
-                            "masked_text": chunk.masked_text,
-                            "raw_text": chunk.raw_text,
-                        },
+                        "payload": point_payload(chunk, document, tag_ids),
                     }
                 )
     finally:

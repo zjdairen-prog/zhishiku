@@ -17,7 +17,9 @@ export interface TableInfo {
   rows: TableCell[][];
 }
 export interface SearchResult {
-  chunk_id: string; matched_chunk_id?: string | null; text: string; document_id: string; document_name: string; version_number: number;
+  chunk_id: string; parent_chunk_id?: string | null; matched_chunk_id?: string | null;
+  text: string; parent_text?: string | null;
+  document_id: string; document_name: string; version_number: number;
   page_start: number; page_end: number; category: Category | null; tags: Tag[];
   lifecycle_status: string; document_role: string; standard_no?: string | null;
   related_documents?: { document_id: string; title: string; relation_type: string; volume_no?: string | null }[];

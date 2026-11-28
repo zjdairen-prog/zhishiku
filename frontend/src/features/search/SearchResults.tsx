@@ -161,8 +161,8 @@ export function SearchResults({ results, degraded, tookMs }: { results: SearchRe
                       type="button"
                       className="preview-trigger"
                       onClick={() => setPreview({
-                        title: `正文预览 · ${result.document_name} · 第 ${result.page_start} 页`,
-                        text: result.text,
+                        title: `${result.parent_text ? '上下文预览' : '正文预览'} · ${result.document_name} · 第 ${result.page_start} 页`,
+                        text: result.parent_text ?? result.text,
                       })}
                     >
                       放大预览

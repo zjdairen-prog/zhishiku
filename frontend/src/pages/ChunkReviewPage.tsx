@@ -23,7 +23,7 @@ import {
 } from '../services/chunks';
 import { refreshPendingJobs, subscribePendingJobs } from '../services/pendingJobs';
 import type { Job } from '../services/jobs';
-import { jobDisplayName } from '../services/jobs';
+import { cancelJob, jobDisplayName } from '../services/jobs';
 
 function formatTime(value: string) {
   const date = new Date(value);
@@ -220,6 +220,24 @@ export function ChunkReviewPage() {
     }
   }
 
+  async function cancelTask() {
+    if (!selectedId || !review) return;
+    if (!window.confirm('取消后本次切分结果不会入库，已生成的切分块将被删除。确定取消该任务？')) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await cancelJob(selectedId);
+      setNotice('已取消该任务，切分结果未入库');
+      setSelectedId(null);
+      await refreshJobs();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : '取消失败');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const tableCount = review?.items.filter((item) => item.block_type === 'table').length ?? 0;
   const selectedIndexes = review
     ? review.items
@@ -289,13 +307,22 @@ export function ChunkReviewPage() {
           description="表格整表为一个切分块；确认前可逐块修改或删除。"
           actions={
             review ? (
-              <Button
-                loading={busy}
-                disabled={!review.editable || review.items.length === 0}
-                onClick={() => void confirm()}
-              >
-                确认并向量化入库
-              </Button>
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={busy || !review.editable}
+                  onClick={() => void cancelTask()}
+                >
+                  取消任务
+                </Button>
+                <Button
+                  loading={busy}
+                  disabled={!review.editable || review.items.length === 0}
+                  onClick={() => void confirm()}
+                >
+                  确认并向量化入库
+                </Button>
+              </>
             ) : undefined
           }
         >

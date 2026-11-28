@@ -23,6 +23,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable
 
+from occupational_health.services.extraction.latex import latex_to_text
 from occupational_health.services.extraction.table_html import (
     merge_rows,
     parse_html_table,
@@ -332,14 +333,6 @@ def _formula_text(value: object) -> str:
     return ""
 
 
-def _wrap_formula(latex: str, *, block: bool = False) -> str:
-    normalized = re.sub(r"\s+", " ", latex.strip()).strip()
-    normalized = normalized.strip("$").strip()
-    if not normalized:
-        return ""
-    return f"$${normalized}$$" if block else f"${normalized}$"
-
-
 def _block_text(block: dict) -> str:
     kind = str(block.get("type") or "")
     content = block.get("content")
@@ -347,7 +340,7 @@ def _block_text(block: dict) -> str:
     # MinerU 4.x sometimes stores a formula block as one raw LaTeX string.
     # Iterating that string would emit one character per line.
     if kind in _FORMULA_BLOCK_TYPES:
-        return _wrap_formula(_formula_text(content), block=True)
+        return latex_to_text(_formula_text(content))
 
     parts: list[str] = []
     has_inline_formula = False
@@ -360,10 +353,9 @@ def _block_text(block: dict) -> str:
             if not isinstance(value, str) or not value.strip():
                 continue
             if item_kind in _FORMULA_SPAN_TYPES:
-                wrapped = _wrap_formula(_formula_text(value), block=False)
-                if wrapped:
-                    parts.append(wrapped)
-                    has_inline_formula = True
+                # 公式已还原为纯文本，空串也要占位，保持与正文同一句。
+                parts.append(latex_to_text(_formula_text(value)))
+                has_inline_formula = True
             else:
                 parts.append(value)
         elif isinstance(item, str) and item.strip():

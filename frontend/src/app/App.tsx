@@ -29,7 +29,7 @@ export function App() {
             </NavLink>
             <nav className="sidebar-nav" aria-label="主导航">
               <NavLink to="/" end>首页</NavLink>
-              <NavLink to="/documents">文档与质量</NavLink>
+              <NavLink to="/documents">上传文档</NavLink>
               <NavLink to="/review" className="nav-with-badge">切分确认<PendingReviewBadge /></NavLink>
               <NavLink to="/search">混合检索</NavLink>
               {principal.role === 'admin' && <NavLink to="/admin">运营管理</NavLink>}

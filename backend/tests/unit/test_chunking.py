@@ -12,6 +12,19 @@ def test_token_count_counts_cjk_and_ascii() -> None:
     assert approximate_token_count("苯系物 PC-TWA") == 4
 
 
+def test_token_count_counts_formula_symbols() -> None:
+    # 纯希腊字母公式曾被算成 0 token，进而被当成空块。
+    assert approximate_token_count("Ω/ρ₀=ρ₀/ρ²") > 0
+
+
+def test_has_content_rejects_punctuation_only_blocks() -> None:
+    from occupational_health.services.chunking.service import _has_content
+
+    assert not _has_content("........")
+    assert not _has_content("|  |  |\n| --- |")
+    assert _has_content("Ω/ρ₀=ρ₀/ρ²")
+
+
 def test_fixed_respects_max_tokens() -> None:
     pages = [ChunkInput(1, "长文本。" * 300, "text_layer")]
     chunks = split_pages(pages, target=100, max_tokens=200, overlap=20, mode="fixed")
@@ -361,6 +374,75 @@ def test_parent_child_table_children_repeat_header_and_row_window() -> None:
     assert len(children) >= 2
     assert all("| 物质 | PC-TWA | PC-STEL |" in chunk["text"] for chunk in children)
     assert all(chunk["page_offsets"].get("row_end", 0) >= 1 for chunk in children)
+
+def test_parent_child_sentence_level_one_sentence_per_child() -> None:
+    text = "\n\n".join(
+        [
+            "采样点温度低于 5 ℃和高于 35℃。",
+            "大气压低于 98.8 kPa 时应换算。",
+            "检测结果按标准采样体积计算。",
+        ]
+    )
+    chunks = split_pages(
+        [ChunkInput(1, text, "text_layer")],
+        target=80,
+        max_tokens=120,
+        overlap=0,
+        mode="parent_child",
+        parent_target=120,
+        parent_max_tokens=160,
+        child_target=100,
+        child_max_tokens=160,
+        child_overlap=0,
+        child_sentence_level=True,
+    )
+    children = [chunk for chunk in chunks if chunk["chunk_role"] == "child"]
+    assert [chunk["text"] for chunk in children] == [
+        "采样点温度低于 5 ℃和高于 35℃。",
+        "大气压低于 98.8 kPa 时应换算。",
+        "检测结果按标准采样体积计算。",
+    ]
+
+
+def test_sentence_children_keep_decimal_numbers_whole() -> None:
+    text = "大气压低于 98.8 kPa 和高于 103.4 kPa 时应换算标准采样体积。"
+    chunks = split_pages(
+        [ChunkInput(1, text, "text_layer")],
+        target=80,
+        max_tokens=120,
+        overlap=0,
+        mode="parent_child",
+        parent_target=120,
+        parent_max_tokens=160,
+        child_target=100,
+        child_max_tokens=160,
+        child_overlap=0,
+        child_sentence_level=True,
+    )
+    children = [chunk for chunk in chunks if chunk["chunk_role"] == "child"]
+    assert len(children) == 1
+    assert "98.8" in children[0]["text"] and "103.4" in children[0]["text"]
+
+
+def test_sentence_children_merge_tiny_fragment() -> None:
+    text = "见附录A。在样品的采集、运输和保存过程中应防止样品的污染。"
+    chunks = split_pages(
+        [ChunkInput(1, text, "text_layer")],
+        target=80,
+        max_tokens=120,
+        overlap=0,
+        mode="parent_child",
+        parent_target=120,
+        parent_max_tokens=160,
+        child_target=100,
+        child_max_tokens=160,
+        child_overlap=0,
+        child_sentence_level=True,
+    )
+    children = [chunk for chunk in chunks if chunk["chunk_role"] == "child"]
+    assert len(children) == 1
+    assert children[0]["text"] == text
+
 
 def test_formula_segment_is_atomic_in_parent_child_mode() -> None:
     formula = r"$$L_{\mathrm{P}}=L_{\mathrm{w}}+10 \cdot \lg \left(\frac{Q}{4 \pi r^{2}}\right)\tag{5.2.2-1}$$"

@@ -27,8 +27,11 @@ class SearchRequest(BaseModel):
 
 class SearchResult(BaseModel):
     chunk_id: str
+    parent_chunk_id: str | None = None
     matched_chunk_id: str | None = None
     text: str
+    # 父块全文：text 是命中的句子，parent_text 提供上下文（整表返回时为 None）。
+    parent_text: str | None = None
     document_id: str
     document_name: str
     version_number: int

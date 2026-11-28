@@ -26,6 +26,17 @@ def test_whitespace_differences_still_locate_chunk() -> None:
     ]
 
 
+def test_fullwidth_punctuation_still_locates_sentence_chunk() -> None:
+    # 页面文本经 clean_text 转成半角标点，句子子块保留全角。
+    page = "10.2 工作场所空气样品的采样体积,在采样点温度低于 5 ℃和高于 35℃时,应换算。"
+    chunk = "在采样点温度低于 5 ℃和高于 35℃时，应换算。"
+
+    spans = locate_chunk(page, chunk)
+
+    assert len(spans) == 1
+    assert "采样点温度低于" in page[spans[0]["start_offset"] : spans[0]["end_offset"]]
+
+
 def test_cross_page_chunk_highlights_only_the_current_page_part() -> None:
     page = "甲页开头\n苯系物接触限值见附表 1 的具体规定。\n甲页结尾"
     chunk = "上一页内容\n苯系物接触限值见附表 1 的具体规定。\n下一页内容"

@@ -13,6 +13,11 @@ import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
 
+from occupational_health.services.extraction.latex import (
+    normalize_math_text,
+    normalize_units,
+)
+
 _INLINE_WHITESPACE = re.compile(r"[ \t]+")
 _NEWLINE_RUN = re.compile(r"\n+")
 _BR_TAG = re.compile(r"<br\s*/?>", re.I)
@@ -64,8 +69,14 @@ class _TableParser(HTMLParser):
             raw = "".join(self._cell["parts"])
             raw = "\n".join(_INLINE_WHITESPACE.sub(" ", part).strip() for part in raw.split("\n"))
             text = _NEWLINE_RUN.sub("\n", raw).strip()
+            # 单元格里的公式与单位（"$35 ^{\circ} C$"、"m g / m ^3"）要还原成文本，
+            # 否则表格文本和向量化输入里全是 LaTeX 命令。
             self._row.append(
-                TableCell(text, self._cell["rowspan"], self._cell["colspan"])
+                TableCell(
+                    normalize_units(normalize_math_text(text)),
+                    self._cell["rowspan"],
+                    self._cell["colspan"],
+                )
             )
             self._cell = None
         elif tag == "tr" and self._row is not None:

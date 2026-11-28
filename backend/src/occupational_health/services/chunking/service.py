@@ -8,12 +8,14 @@ from occupational_health.domain.enums import ChunkMode, ChunkRole
 from occupational_health.services.extraction.table_html import expand_rows
 from occupational_health.services.extraction.tables import TableSegment, split_table_segments
 
-SENTENCE_BOUNDARY = re.compile(r"(?<=[。！？；.!?;])\s*")
+SENTENCE_BOUNDARY = re.compile(r"(?<=[。！？；])\s*|(?<=[.!?;])(?=\s)")
 # 段落边界：空行，或 Markdown / 结构化文档的标题行行首。
 PARAGRAPH_BOUNDARY = re.compile(r"\n\s*\n|^(?=#{1,6}\s)", re.MULTILINE)
 TOKEN_RUN = re.compile(r"[\u4e00-\u9fff]|[A-Za-z0-9]+(?:[._/-][A-Za-z0-9]+)*|[^\s]|\s+")
 # 父块最多跨 3 页，避免引用时返回整篇文档的页码范围。
 MAX_PARENT_PAGE_SPAN = 3
+# 句子级子块：过短的句子（如 "4.9"）并到下一句，避免无意义碎块。
+MIN_SENTENCE_CHARS = 8
 
 
 @dataclass(frozen=True)
@@ -28,7 +30,9 @@ def approximate_token_count(text: str) -> int:
     # CJK characters count as one token each; ASCII words count as one token.
     cjk = len(re.findall(r"[\u4e00-\u9fff]", text))
     ascii_words = len(re.findall(r"[A-Za-z0-9]+(?:[._/-][A-Za-z0-9]+)*", text))
-    return cjk + ascii_words
+    # 公式里的希腊字母/上下标单独计数，避免纯公式块被算成 0 token。
+    symbols = len(re.findall(r"[\u0370-\u03ff\u2080-\u209f]", text))
+    return cjk + ascii_words + symbols
 
 
 def split_pages(
@@ -44,6 +48,7 @@ def split_pages(
     child_target: int | None = None,
     child_max_tokens: int | None = None,
     child_overlap: int | None = None,
+    child_sentence_level: bool = False,
 ) -> list[dict]:
     """Split page texts into chunks.
 
@@ -69,6 +74,7 @@ def split_pages(
             child_overlap if child_overlap is not None else overlap,
             table_namespace,
             page_segments,
+            sentence_level=child_sentence_level,
         )
     splitter = _SPLITTERS[resolved]
     separator = "\n\n" if resolved == ChunkMode.STRUCTURE else ""
@@ -271,6 +277,7 @@ def _split_parent_child(
     child_overlap: int,
     table_namespace: str,
     page_segments: dict[int, list[TableSegment]] | None,
+    sentence_level: bool = False,
 ) -> list[dict]:
     """Build semantic parents, then small child windows for retrieval."""
     units = split_pages(
@@ -341,6 +348,7 @@ def _split_parent_child(
         child_max,
         child_overlap,
         ordinal_start=len(parents),
+        sentence_level=sentence_level,
     )
     return [*parents, *children]
 
@@ -351,6 +359,7 @@ def build_children_from_parents(
     max_tokens: int,
     overlap: int,
     ordinal_start: int | None = None,
+    sentence_level: bool = False,
 ) -> list[dict]:
     """Create sentence/row-window children for already edited parent chunks."""
     result: list[dict] = []
@@ -374,8 +383,13 @@ def build_children_from_parents(
                     section_title=parent.get("section_title"),
                 )
             ]
+        elif sentence_level:
+            children = _sentence_children(parent, max_tokens)
         else:
             children = _prose_children(parent, target, max_tokens, overlap)
+        children = [
+            child for child in children if _has_content(child.get("text") or "")
+        ]
         for child_index, child in enumerate(children):
             item = dict(child)
             item["ordinal"] = ordinal
@@ -385,6 +399,11 @@ def build_children_from_parents(
             ordinal += 1
             result.append(item)
     return result
+
+
+def _has_content(text: str) -> bool:
+    """纯符号块（目录点线、空表格行）不参与检索。"""
+    return any(char.isalnum() for char in text)
 
 
 def _context_prefix(parent: dict) -> str:
@@ -437,6 +456,48 @@ def _prose_children(parent: dict, target: int, max_tokens: int, overlap: int) ->
             )
         )
         previous = unit
+    return children
+
+
+def _sentence_children(parent: dict, max_tokens: int) -> list[dict]:
+    """句子级子块：一句一块，过短句并入相邻句，保留父块标题做上下文。"""
+    text = parent.get("text") or ""
+    context = _context_prefix(parent)
+    sentences = [part.strip() for part in SENTENCE_BOUNDARY.split(text) if part.strip()]
+    if not sentences:
+        return []
+
+    units: list[str] = []
+    pending = ""
+    for sentence in sentences:
+        if len(sentence) < MIN_SENTENCE_CHARS:
+            pending = f"{pending}{sentence}" if pending else sentence
+            continue
+        units.append(f"{pending}{sentence}" if pending else sentence)
+        pending = ""
+    if pending:
+        if units:
+            units[-1] = f"{units[-1]}{pending}"
+        else:
+            units.append(pending)
+
+    children: list[dict] = []
+    for unit in units:
+        parts = (
+            _split_by_fixed(unit, max_tokens)
+            if approximate_token_count(unit) > max_tokens
+            else [unit]
+        )
+        for part in parts:
+            body = part if not context or part.startswith(context) else f"{context}\n\n{part}"
+            children.append(
+                _build_chunk(
+                    body,
+                    [parent.get("page_start") or 1, parent.get("page_end") or 1],
+                    0,
+                    0,
+                )
+            )
     return children
 
 

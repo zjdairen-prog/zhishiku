@@ -14,6 +14,9 @@ _MAX_SPANS = 24
 # Markdown table separators differ between the extracted page text and the
 # chunk text produced by the table parser; ignoring them keeps offsets usable.
 _IGNORED_CHARS = frozenset({"|"})
+# 页面文本经 clean_text 把全角标点转成半角，切分块保留原文全角标点；
+# 比对时统一成半角，否则整句在页面上定位不到。
+_PUNCT_EQUIVALENTS = str.maketrans("，。；：！？（）【】、“”‘’", ",.;:!?()[]、\"\"''")
 
 
 def _compact(text: str) -> tuple[str, list[int]]:
@@ -23,7 +26,7 @@ def _compact(text: str) -> tuple[str, list[int]]:
     for index, char in enumerate(text):
         if char.isspace() or char in _IGNORED_CHARS:
             continue
-        chars.append(char)
+        chars.append(char.translate(_PUNCT_EQUIVALENTS))
         offsets.append(index)
     return "".join(chars), offsets
 
