@@ -3,10 +3,12 @@ from __future__ import annotations
 import logging
 import re
 import uuid
+from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 from qdrant_client import QdrantClient
 from sqlalchemy import delete, func, select
 
@@ -135,7 +137,8 @@ def process_document(job_id: uuid.UUID, file_path: Path, settings) -> None:
         raise FileNotFoundError(f"stored file not found for job {job_id}")
     indexer = _indexer(settings)
     # 异常向上传播，由 tasks.process_document_task 统一决定是否重试（见 P2-9）。
-    _process(job_id, file_path, settings, indexer)
+    with closing(indexer.client):
+        _process(job_id, file_path, settings, indexer)
 
 
 def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexer) -> None:
@@ -559,7 +562,7 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
 def finalize_document(job_id: uuid.UUID, settings) -> None:
     """Phase two: embed the (possibly edited) chunks and publish them."""
     indexer = _indexer(settings)
-    with SessionLocal() as db:
+    with closing(indexer.client), SessionLocal() as db:
         job = db.get(ProcessingJob, job_id)
         if not job:
             return
@@ -688,6 +691,8 @@ def _indexer(settings) -> QdrantIndexer:
         url=settings.qdrant_url,
         api_key=settings.qdrant_api_key.get_secret_value(),
         timeout=30,
+        # 本地客户端默认每批都重建连接。单个入库任务复用有限数量的连接。
+        limits=httpx.Limits(max_connections=8, max_keepalive_connections=2, keepalive_expiry=15),
     )
     return QdrantIndexer(client)
 

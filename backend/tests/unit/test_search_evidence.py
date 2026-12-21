@@ -397,3 +397,53 @@ def test_shared_single_limit_requires_source_for_every_numeric_cell():
         [*original[:-2], "1", "12"],
     ]:
         assert "待核" in canonical_rows(restore_breaks(rows, [bad]))[-1][-1].text
+
+
+@pytest.mark.parametrize("outcome", ["temporary", "persistent", "invalid"])
+def test_upsert_retries_only_transient_transport_errors(monkeypatch, outcome):
+    import httpx
+    from qdrant_client.http.exceptions import ResponseHandlingException
+
+    from occupational_health.services.indexing import qdrant
+
+    calls = []
+    sleeps = []
+    monkeypatch.setattr(qdrant, "ensure_collection", lambda client: None)
+    monkeypatch.setattr(qdrant.time, "sleep", sleeps.append)
+
+    def send(collection, points, wait):
+        assert wait
+        calls.append(points[0].id)
+        if outcome == "invalid":
+            raise ResponseHandlingException(ValueError("invalid server response"))
+        if outcome == "persistent" or len(calls) == 1:
+            raise ResponseHandlingException(httpx.ConnectTimeout("temporary timeout"))
+
+    indexer = QdrantIndexer(SimpleNamespace(upsert=send))
+    points = [{"id": 12, "vector": [1.0]}]
+    if outcome == "temporary":
+        indexer.upsert(points)
+        assert calls == [12, 12] and sleeps == [0.25]
+    else:
+        with pytest.raises(ResponseHandlingException):
+            indexer.upsert(points)
+        assert calls == ([12] if outcome == "invalid" else [12, 12, 12])
+        assert sleeps == ([] if outcome == "invalid" else [0.25, 0.5])
+
+
+def test_worker_releases_index_connection_on_failure(monkeypatch, tmp_path):
+    from occupational_health.workers import pipeline
+
+    closed = []
+    client = SimpleNamespace(close=lambda: closed.append(True))
+    monkeypatch.setattr(pipeline, "_indexer", lambda settings: SimpleNamespace(client=client))
+
+    def fail(*args):
+        raise RuntimeError("interrupted")
+
+    monkeypatch.setattr(pipeline, "_process", fail)
+    source = tmp_path / "doc.md"
+    source.write_text("# Example", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="interrupted"):
+        pipeline.process_document(uuid.uuid4(), source, None)
+    assert closed == [True]

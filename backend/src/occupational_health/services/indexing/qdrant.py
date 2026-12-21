@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import logging
+import time
 import uuid
 
+import httpx
 from qdrant_client import QdrantClient
 from qdrant_client.http import models
+from qdrant_client.http.exceptions import ResponseHandlingException
 
 from occupational_health.services.indexing.schema import COLLECTION, ensure_collection
 
@@ -17,7 +21,19 @@ class QdrantIndexer:
         if not self._ready:
             ensure_collection(self.client)
             self._ready = True
-        self.client.upsert(COLLECTION, points=[models.PointStruct(**point) for point in points])
+        batch = [models.PointStruct(**point) for point in points]
+        # 同一批以相同 UUID 重写是幂等的。格式错误、鉴权失败等不要在这里重试。
+        for attempt in range(3):
+            try:
+                self.client.upsert(COLLECTION, points=batch, wait=True)
+                return
+            except ResponseHandlingException as exc:
+                if attempt == 2 or not isinstance(exc.source, httpx.TransportError):
+                    raise
+                logging.getLogger(__name__).warning(
+                    "Qdrant batch transport failed, retrying (%s/2)", attempt + 1
+                )
+                time.sleep(0.25 * 2**attempt)
 
     def set_document_lifecycle(self, document_id: uuid.UUID, metadata: dict) -> None:
         self.client.set_payload(
