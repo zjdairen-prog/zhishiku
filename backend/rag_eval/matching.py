@@ -179,6 +179,15 @@ def _list(value: Any) -> list:
     return list(value) if isinstance(value, (list, tuple)) else []
 
 
+def _displayed_text(item: dict) -> str:
+    """Only explicitly displayed context counts. Legacy parent_text remains diagnostic."""
+    text = str(item.get("text") or "")
+    context = str(item.get("clause_context") or "").strip()
+    if context and context not in text:
+        return context if text in context else f"{text}\n{context}"
+    return text
+
+
 def results_from_api(data: dict | None) -> list[Result]:
     """HTTP POST /api/v1/search 的 data（envelope 里的 data）→ 结果列表。"""
     results = []
@@ -198,7 +207,7 @@ def results_from_api(data: dict | None) -> list[Result]:
                 related_documents=list(item.get("related_documents") or []),
                 document_role=_str_or_none(item.get("document_role")),
                 score=_float_or_none(scores.get("rrf")),
-                text=str(item.get("text") or ""),
+                text=_displayed_text(item),
                 parent_text=_str_or_none(item.get("parent_text")),
                 table=table,
                 table_markdown=None,
@@ -218,7 +227,7 @@ def results_from_mcp(payload: dict | None) -> list[Result]:
     """MCP search_knowledge 的返回（dict）→ 结果列表。"""
     results = []
     for rank, item in enumerate((payload or {}).get("results") or [], 1):
-        text = _TRUNCATED.sub("", str(item.get("text") or ""))
+        text = _TRUNCATED.sub("", _displayed_text(item))
         results.append(
             Result(
                 rank=rank,

@@ -2,11 +2,24 @@ from __future__ import annotations
 
 import re
 
-CAS = re.compile(r"\bCAS\s*[\-: ]?\s*\d{1,7}[\-]\d{2}[\-]\d\b", re.IGNORECASE)
-STANDARD = re.compile(
-    r"\b(?:GB|GBZ|GB/T|GBZ/T|WS|AQ|AQ/T)\s*\d+(?:\.\d+)?(?:[—\-–]\d{4})?\b"
+_DASH = r"[-‐‑‒–—−－]"
+CAS = re.compile(
+    rf"(?<![0-9-])(?:CAS(?:\s*(?:号|NO\.?))?\s*[:：-]?\s*)?"
+    rf"(\d{{2,7}})\s*{_DASH}\s*(\d{{2}})\s*{_DASH}\s*(\d)(?![0-9-])",
+    re.IGNORECASE,
 )
-PC_TWA = re.compile(r"\bPC[-_ ]?TWA\b", re.IGNORECASE)
+STANDARD = re.compile(
+    rf"(?<![A-Z])(?:GBZ?|WS|AQ|DL|HJ|MT|JGJ|YY|HG|JB|DB\d{{2}})(?:\s*/\s*T)?"
+    rf"[ \t]*\d+(?:\.\d+)?(?:[ \t]*{_DASH}[ \t]*\d{{4}})?(?!\d)",
+    re.I,
+)
+PC_TWA = re.compile(r"(?<![a-z])PC[-_ ]?TWA(?![a-z])", re.IGNORECASE)
+LIMIT = re.compile(
+    r"限值|容许浓度|接触浓度|最高容许|超限倍数|"
+    r"(?<![a-z])(?:PC[-_ ]?(?:TWA|STEL)|MAC|OELs?)(?![a-z])",
+    re.I,
+)
+_DRAFTING = re.compile(r"起草单位|起草人|主要编制单位|主要编制人")
 _WHITESPACE = re.compile(r"\s+")
 
 
@@ -37,3 +50,79 @@ def verbatim_coverage(query: str, text: str, size: int = 6) -> float:
         return 0.0
     hits = sum(1 for gram in grams if gram in compact_text)
     return hits / len(grams)
+
+
+def cas_numbers(text: str) -> list[str]:
+    return list(dict.fromkeys("-".join(match.groups()) for match in CAS.finditer(text)))
+
+
+def standard_number(title: str) -> str | None:
+    """Only use an explicit, unambiguous identifier. Do not infer from citations."""
+    values = {m.group() for m in STANDARD.finditer(title or "")}
+    value = next(iter(values)) if len(values) == 1 else None
+    return value if value and len(value) <= 120 else None
+
+
+def standard_matches(query: str, identifier: str | None) -> bool:
+    if not identifier:
+        return False
+
+    def parts(value):
+        base, _, year = re.sub(_DASH, "-", _WHITESPACE.sub("", value).upper()).partition("-")
+        return base, year
+
+    base, year = parts(identifier)
+    for match in STANDARD.finditer(query):
+        requested, edition = parts(match[0])
+        if requested == base and (not edition or edition == year):
+            return True
+    return False
+
+
+def limit_subject(query: str) -> str:
+    if not LIMIT.search(query) or CAS.search(query):
+        return ""
+    text = LIMIT.sub(" ", STANDARD.sub(" ", query))
+    text = re.sub(
+        r"修改单|勘误|职业接触|工作场所|时间加权平均|短时间接触|请问|查询|是多少|多少|是什么|分别|现在|请查|的|为|和|及|[？?，,：:。]",
+        " ",
+        text,
+    )
+    return max(text.split(), key=len, default="").casefold()
+
+
+def evidence_weight(query: str, text: str, is_table: bool, settings) -> float:
+    compact = re.sub(r"\s+", "", query)
+    coverage = (
+        0.0
+        if getattr(settings, "skip_short_query_boost", False) and len(compact) <= 12
+        else verbatim_coverage(query, text)
+    )
+    weight = 1 + 4 * coverage
+    requested = cas_numbers(query)
+    if requested:
+        present = set(cas_numbers(text))
+        weight *= 10 if present.intersection(requested) else 0.1
+    if is_table:
+        # 数据行里出现「某物质接触限值」项目名称，不代表这张表列出了限值。
+        header = next((line for line in text.splitlines() if "|" in line), "")
+        limit_table = bool(
+            LIMIT.search(header)
+            or re.search(r"PC[-_ ]?(?:TWA|STEL)|\bMAC\b|OELs?", text[:400], re.I)
+        )
+        field = re.search(r"PC[-_ ]?(?:TWA|STEL)|(?<![a-z])MAC(?![a-z])", query, re.I)
+        if field:
+            normalized = re.sub(r"[ _-]", "", field[0]).upper()
+            if normalized in re.sub(r"[ _-]", "", text[:400]).upper():
+                weight *= 2.5
+        if limit_table and (requested or LIMIT.search(query)):
+            subject = limit_subject(query)
+            cells = [c.strip().casefold() for c in re.split(r"\||<br>|\n", text)]
+            if not subject or subject in cells:
+                weight *= 5
+            elif subject in text.casefold():
+                weight *= 1.8
+        if getattr(settings, "downrank_drafting_tables", False) and _DRAFTING.search(text[:200]):
+            if not _DRAFTING.search(query):
+                weight *= 0.25
+    return weight

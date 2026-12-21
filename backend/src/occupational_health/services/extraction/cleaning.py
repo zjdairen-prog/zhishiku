@@ -15,6 +15,9 @@ PAGE_NUMBER = re.compile(r"^\s*[-—–]?\s*\d{1,4}\s*[-—–]?\s*$")
 FULLWIDTH_MAP = str.maketrans("，。！？；：" "''（）【】", ',.!?;:""()[]')
 # 已知 OCR 误识别；只修正确定性的表头错误，不做泛化替换。
 OCR_CORRECTIONS = {
+    "\uf061": "α",
+    "\uf062": "β",
+    "\uf067": "γ",
     "警 SECEmg/m": "警报值 mg/m³",
     "检测误%F.S.)": "检测误差(%F.S.)",
     # GBZ 159-2004 是带水印扫描件，MinerU 第 4 页把 4.8/4.9 条读错（与 RapidOCR 对照确定）。

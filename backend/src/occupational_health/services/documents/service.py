@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+from qdrant_client import QdrantClient
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -38,7 +39,9 @@ from occupational_health.domain.enums import (
     VersionStatus,
 )
 from occupational_health.services.documents.locating import locate_chunk
+from occupational_health.services.indexing.qdrant import QdrantIndexer
 from occupational_health.services.ingestion.document_validator import validate_document
+from occupational_health.services.retrieval.terms import standard_number
 from occupational_health.storage.files import PrivateFileStorage
 
 logger = logging.getLogger(__name__)
@@ -152,6 +155,12 @@ class DocumentService:
             category = self._resolve_category(db, category_id)
             document = Document(
                 title=title or filename,
+                standard_no=standard_number(title or "") or standard_number(filename),
+                document_role=(
+                    DocumentRole.AMENDMENT if "修改单" in (title or filename)
+                    else DocumentRole.CORRIGENDUM if "勘误" in (title or filename)
+                    else DocumentRole.MAIN
+                ),
                 category_id=category.id,
                 source=source,
                 notes=notes,
@@ -175,6 +184,7 @@ class DocumentService:
             version = DocumentVersion(
                 document_id=document.id,
                 version_number=1,
+                standard_no=document.standard_no,
                 file_id=stored.id,
                 content_sha256=digest,
                 created_by=uploader_id,
@@ -279,6 +289,27 @@ class DocumentService:
         db.add(DocumentTag(document_id=document.id, tag_id=tag.id))
 
 
+    def _sync_lifecycle(self, document: Document) -> None:
+        client = QdrantClient(
+            url=self.settings.qdrant_url,
+            api_key=self.settings.qdrant_api_key.get_secret_value(),
+            timeout=10,
+        )
+        try:
+            QdrantIndexer(client).set_document_lifecycle(
+                document.id,
+                {
+                    "lifecycle_status": document.lifecycle_status.value,
+                    "document_role": document.document_role.value,
+                    "standard_no": document.standard_no,
+                    "effective_date": document.effective_date.isoformat()
+                    if document.effective_date
+                    else None,
+                },
+            )
+        finally:
+            client.close()
+
     def update_lifecycle(
         self,
         document_id: uuid.UUID,
@@ -292,7 +323,7 @@ class DocumentService:
         change_note: str | None = None,
     ) -> dict:
         with SessionLocal() as db:
-            document = db.get(Document, document_id)
+            document = db.get(Document, document_id, with_for_update=True)
             if not document or document.status == DocumentStatus.DELETED:
                 raise ApiError(404, "NOT_FOUND", "文档不存在")
             if lifecycle_status is not None:
@@ -327,6 +358,15 @@ class DocumentService:
                     version.effective_date = effective_date
                 if change_note is not None:
                     version.change_note = change_note
+            db.flush()
+            if document.current_version_id:
+                try:
+                    self._sync_lifecycle(document)
+                except Exception as exc:
+                    db.rollback()
+                    raise ApiError(
+                        503, "INDEX_SYNC_FAILED", "检索索引同步失败，文档修改未保存，请重试"
+                    ) from exc
             db.commit()
             return self._document_dict(db, document)
 
@@ -844,7 +884,7 @@ class DocumentService:
 
             prune_job_history(self.settings.job_history_keep)
         except Exception:  # pragma: no cover - 清理是尽力而为
-            pass
+            logger.debug("could not prune job history", exc_info=True)
 
     def list_jobs(
         self,

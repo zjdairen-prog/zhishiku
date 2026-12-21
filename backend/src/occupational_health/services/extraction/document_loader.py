@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 
 import fitz  # PyMuPDF
+from markdown_it import MarkdownIt
 
 from occupational_health.core.errors import ApiError
 
@@ -16,9 +18,12 @@ SUPPORTED_MEDIA_TYPES = [
     "text/markdown",
 ]
 
-# Non-paginated formats (TXT/MD/DOCX) are split into pseudo-pages of this many
-# characters so the rest of the pipeline can treat every document uniformly.
+# 伪页以章节和段落为边界。超出目标的完整表格与代码块单独成页。
 _TEXT_PAGE_CHARS = 3000
+SECTION_HEADING = re.compile(
+    r"^(?:#{1,6}\s+\S|第[一二三四五六七八九十百千万零〇两\d]+[编章节篇]"
+    r"|附录\s*[A-Z一二三四五六七八九十](?:\s|$)|\d+(?:\.\d+){1,4}\s+\S)"
+)
 
 
 def document_format(path: Path) -> str:
@@ -84,12 +89,15 @@ def _load_docx_pages(path: Path) -> list[str]:
     from docx.text.paragraph import Paragraph
 
     document = Document(str(path))
-    parts: list[str] = []
+    blocks: list[tuple[str, bool, bool]] = []
     for child in document.element.body.iterchildren():
         if child.tag == qn("w:p"):
-            text = Paragraph(child, document).text.strip()
+            paragraph = Paragraph(child, document)
+            text = paragraph.text.strip()
             if text:
-                parts.append(text)
+                style = paragraph.style.name if paragraph.style else ""
+                heading = bool(re.match(r"^(?:Heading|标题|Title)\s*\d*$", style, re.I))
+                blocks.append((text, heading or bool(SECTION_HEADING.match(text)), False))
         elif child.tag == qn("w:tbl"):
             table = Table(child, document)
             rows = [
@@ -99,21 +107,73 @@ def _load_docx_pages(path: Path) -> list[str]:
             if not rows:
                 continue
             column_count = len(table.rows[0].cells)
-            parts.append(rows[0])
-            parts.append("| " + " | ".join(["---"] * column_count) + " |")
-            parts.extend(rows[1:])
-    return _chunk_text("\n".join(parts))
+            divider = "| " + " | ".join(["---"] * column_count) + " |"
+            blocks.append(("\n".join([rows[0], divider, *rows[1:]]), False, True))
+    return _pack_blocks(blocks)
 
 
 def _load_text_pages(path: Path) -> list[str]:
     text = path.read_text(encoding="utf-8", errors="replace")
-    return _chunk_text(text)
+    return _chunk_text(text, markdown=path.suffix.lower() != ".txt")
 
 
-def _chunk_text(text: str) -> list[str]:
+def _pack_blocks(blocks: list[tuple[str, bool, bool]]) -> list[str]:
+    pages: list[str] = []
+    current = ""
+
+    def flush() -> None:
+        nonlocal current
+        if current.strip():
+            pages.append(current.rstrip("\n"))
+        current = ""
+
+    for block, heading, atomic in blocks:
+        if not block.strip():
+            continue
+        if heading or len(current) + len(block) + 2 > _TEXT_PAGE_CHARS:
+            flush()
+        if not atomic:
+            while len(block) > _TEXT_PAGE_CHARS:
+                limit = _TEXT_PAGE_CHARS
+                boundary = max(block.rfind(ch, 0, limit) for ch in "\n。！？；;.!? ")
+                end = boundary + 1 if boundary >= limit // 2 else limit
+                pages.append(block[:end])
+                block = block[end:]
+        current = current + "\n\n" + block if current else block
+    flush()
+    return pages
+
+
+def _chunk_text(text: str, *, markdown: bool = True) -> list[str]:
     if not text.strip():
         return []
-    return [
-        text[start : start + _TEXT_PAGE_CHARS]
-        for start in range(0, len(text), _TEXT_PAGE_CHARS)
-    ]
+    lines = text.splitlines()
+    special = {}
+    if markdown:
+        for token in MarkdownIt("commonmark").enable("table").parse(text):
+            if token.map and token.type in {"heading_open", "table_open", "fence", "code_block"}:
+                start, end = token.map
+                special[start] = (end, token.type == "heading_open")
+    blocks = []
+    i = 0
+    while i < len(lines):
+        if i in special:
+            end, heading = special[i]
+            blocks.append(("\n".join(lines[i:end]), heading, True))
+            i = end
+        elif not lines[i].strip():
+            i += 1
+        else:
+            start = i
+            heading = bool(SECTION_HEADING.match(lines[i].strip()))
+            table = lines[i].lstrip().startswith("|")
+            i += 1
+            while i < len(lines) and i not in special and lines[i].strip():
+                if (
+                    SECTION_HEADING.match(lines[i].strip())
+                    or lines[i].lstrip().startswith("|") != table
+                ):
+                    break
+                i += 1
+            blocks.append(("\n".join(lines[start:i]), heading, table))
+    return _pack_blocks(blocks)

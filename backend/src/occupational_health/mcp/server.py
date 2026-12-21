@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 from typing import Any
 
 import httpx
@@ -22,6 +21,9 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 from occupational_health.services.documents.auto_tagging import classify as classify_query
 from occupational_health.services.extraction.table_html import TableCell, expand_rows
+from occupational_health.services.retrieval.table_matching import _query_terms as _query_terms
+from occupational_health.services.retrieval.table_matching import matched_rows
+from occupational_health.services.retrieval.terms import cas_numbers
 
 API_BASE = os.environ.get("OH_API_BASE_URL", "http://127.0.0.1:8000/api/v1")
 BRIEF_TEXT_CHARS = 600
@@ -36,19 +38,13 @@ _FULL_DETAIL_MARKERS = (
     "所有", "详细", "分析", "对比", "列举", "列出", "摘录", "引用条款",
     "整表", "整张表", "完整表格", "表格内容",
 )
-_QUERY_TERM_RE = re.compile(r"[\u4e00-\u9fff]+|[A-Za-z0-9]+(?:[._/-][A-Za-z0-9]+)*")
-_QUERY_STOPWORDS = {
-    "请问", "请查询", "查询", "检索", "知识库中", "知识库", "职业", "health",
-    "的是多少", "是多少", "的是", "相关", "要求", "规定", "多少", "什么",
-    "怎么", "如何", "请", "的",
-}
 
 INSTRUCTIONS = (
     "职业健康知识库检索工具。检索结果带文档名与页码。"
-    "服务端会根据问题自动识别职业病场景，也可显式传 scenario；不传时若识别成功会自动过滤。"
+    "服务端会根据问题自动识别职业病场景，也可显式传 scenario；不传时若识别成功会自动加权。"
     "detail 默认 auto：快速问答用 brief，写报告/逐条引用/完整表格用 full，也可显式指定。"
     "回答时必须引用来源（文档名 + 页码），职业接触限值、标准编号、单位必须原样引用，"
-    "不得改写、换算或推测；检索不到就明确说没有找到，不要凭常识补全。"
+    "标为待核的单元格不可作为数值引用，须核对原件及修改单。检索不到就明确说没有找到。"
 )
 
 
@@ -137,20 +133,6 @@ def _resolve_detail(requested: str | None, query: str) -> dict:
     }
 
 
-def _query_terms(query: str) -> list[str]:
-    normalized = (query or "").casefold()
-    for stopword in sorted(_QUERY_STOPWORDS, key=len, reverse=True):
-        normalized = normalized.replace(stopword, " ")
-    terms: list[str] = []
-    for match in _QUERY_TERM_RE.findall(normalized):
-        term = match.strip()
-        if len(term) < 1 or term in _QUERY_STOPWORDS:
-            continue
-        if term not in terms:
-            terms.append(term)
-    return terms
-
-
 def _expand_table(table: dict) -> list[list[str]]:
     rows = [
         [
@@ -191,63 +173,50 @@ def _table_lines(
     return "\n".join(lines)
 
 
-def _table_window_markdown(table: dict, query: str) -> tuple[str, dict]:
+def _table_window_markdown(table: dict, query: str, *, full: bool = False) -> tuple[str, dict]:
     expanded = _expand_table(table)
     if not expanded:
         return "", {"matched_rows": [], "displayed_rows": 0}
     row_range = table.get("row_range") or [1, len(expanded)]
     row_start = int(row_range[0] or 1)
-    terms = _query_terms(query)
-    matched: list[int] = []
-    # 短中文词先做整格匹配，避免“苯”误命中“甲苯/二甲苯”。
-    for index in range(1, len(expanded)):
-        cells = [str(cell).strip().casefold() for cell in expanded[index]]
-        if any(
-            re.fullmatch(r"[\u4e00-\u9fff]{1,2}", term) and term in cells
-            for term in terms
-        ):
-            matched.append(index)
-    if not matched:
-        for index in range(1, len(expanded)):
-            row_text = " ".join(str(cell) for cell in expanded[index]).casefold()
-            if any(term in row_text for term in terms):
-                matched.append(index)
-    if not matched and len(expanded) > 1:
-        matched = [1]
-    selected = {0}
-    for index in matched:
-        start = max(1, index - BRIEF_TABLE_CONTEXT)
-        end = min(len(expanded), index + BRIEF_TABLE_CONTEXT + 1)
-        selected.update(range(start, end))
-    data_indices = sorted(index for index in selected if index > 0)[:BRIEF_TABLE_ROWS]
-    indices = [0, *data_indices]
-    displayed = len(data_indices)
-    omitted = max(0, len(expanded) - 1 - displayed)
-    footer = (
-        f"（表格共 {len(expanded) - 1} 行数据，已显示命中行窗口 {displayed} 行；"
-        f"还有 {omitted} 行未显示，完整表格请调用 get_chunk。）"
-    )
-    markdown = _table_lines(
-        expanded, row_start, indices, table.get("caption"), footer
-    )
-    return markdown, {
-        "matched_rows": [row_start + index - 1 for index in matched],
-        "displayed_rows": displayed,
-        "row_window": True,
+    first = (table.get("rows") or [[]])[0]
+    inferred = max((int(cell.get("rowspan") or 1) for cell in first), default=1)
+    depth = min(len(expanded), 4, max(1, int(table.get("header_rows") or inferred)))
+    matched = table.get("matched_row_indices")
+    if matched is None:
+        matched = matched_rows(table, query, expanded, depth)
+    budget = MAX_TABLE_ROWS - depth if full else BRIEF_TABLE_ROWS
+    # Prioritize the actual hits. Neighbours and early filler cannot evict them.
+    selected = dict.fromkeys(matched[:budget])
+    for distance in range(1, BRIEF_TABLE_CONTEXT + 1):
+        for index in matched[:budget]:
+            for i in (index - distance, index + distance):
+                if depth <= i < len(expanded) and len(selected) < budget:
+                    selected[i] = None
+    if full or not selected:
+        for i in range(depth, len(expanded)):
+            if len(selected) >= budget:
+                break
+            selected[i] = None
+    indices = [*range(depth), *sorted(selected)]
+    omitted = len(expanded) - len(indices)
+    footer = None
+    if omitted or not full:
+        footer = (
+            f"（表格共 {len(expanded) - depth} 行数据，已显示 {len(selected)} 行；"
+            f"还有 {omitted} 行未显示，完整表格请调用 get_chunk。）"
+        )
+    return _table_lines(expanded, row_start, indices, table.get("caption"), footer), {
+        "matched_rows": [row_start + i - 1 for i in matched if i in selected],
+        "displayed_rows": len(selected),
+        "row_window": not full or bool(omitted),
+        "omitted_rows": omitted,
+        "header_rows": depth,
     }
 
 
-def _table_markdown(table: dict) -> str:
-    expanded = _expand_table(table)
-    if not expanded:
-        return ""
-    row_range = table.get("row_range") or [1, len(expanded)]
-    row_start = int(row_range[0] or 1)
-    indices = list(range(min(MAX_TABLE_ROWS, len(expanded))))
-    footer = None
-    if len(expanded) > MAX_TABLE_ROWS:
-        footer = f"（其余 {len(expanded) - MAX_TABLE_ROWS} 行已省略）"
-    return _table_lines(expanded, row_start, indices, table.get("caption"), footer)
+def _table_markdown(table: dict, query: str = "") -> str:
+    return _table_window_markdown(table, query, full=True)[0]
 
 
 def _page_label(item: dict) -> str:
@@ -402,13 +371,17 @@ def build_server() -> FastMCP:
             }
             table = item.get("table")
             if table:
-                if effective_detail == "brief":
-                    markdown, preview = _table_window_markdown(table, query)
-                    result["table_markdown"] = markdown
-                    result["table_preview"] = preview
-                else:
-                    result["table_markdown"] = _table_markdown(table)
-                    result["table_preview"] = {"row_window": False}
+                markdown, preview = _table_window_markdown(
+                    table, query, full=effective_detail == "full"
+                )
+                result["table_markdown"] = markdown
+                result["table_preview"] = preview
+                result["needs_review"] = table.get("needs_review", False)
+                if table.get("row_amendments"):
+                    result["row_amendments"] = [
+                        notice for notice in table["row_amendments"]
+                        if notice["row_key"] in cas_numbers(markdown)
+                    ]
                 result["row_count"] = table.get("row_count")
                 result["column_count"] = table.get("column_count")
                 result["row_range"] = table.get("row_range")
@@ -419,6 +392,8 @@ def build_server() -> FastMCP:
                     else FULL_TEXT_CHARS
                 )
                 result["text"] = _clip(item.get("text") or "", text_limit)
+                if item.get("clause_context"):
+                    result["clause_context"] = item["clause_context"]
             results.append(result)
         return {
             "query": query,
@@ -434,11 +409,18 @@ def build_server() -> FastMCP:
         }
 
     @mcp.tool()
-    async def get_chunk(ctx: Context, chunk_id: str) -> dict:
-        """按 chunk_id 取回完整片段（用于追问已命中的内容）。"""
+    async def get_chunk(ctx: Context, chunk_id: str, offset: int = 0) -> dict:
+        """按 chunk_id 读取片段，长表按 next_offset 传入 offset 继续读取。"""
         data, error = await _request("GET", f"/chunks/{chunk_id}", _bearer(ctx))
         if error:
             return error
+        content = data.get("text") or ""
+        start = max(0, offset)
+        end = min(len(content), start + 4000)
+        if end < len(content):
+            boundary = content.rfind("\n", start, end)
+            if boundary > start:
+                end = boundary + 1
         return {
             "chunk_id": data.get("id"),
             "document_id": data.get("document_id"),
@@ -450,7 +432,8 @@ def build_server() -> FastMCP:
             "kind": data.get("block_type"),
             "table_header": data.get("table_header"),
             # 表格块的 text 本身就是 Markdown 表格文本，直接返回即可。
-            "text": _clip(data.get("text") or "", 4000),
+            "text": content[start:end],
+            "next_offset": end if end < len(content) else None,
         }
 
     @mcp.tool()

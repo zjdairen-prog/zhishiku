@@ -11,6 +11,10 @@ export interface TableInfo {
   caption: string | null;
   header: string | null;
   total_rows: number;
+  header_rows?: number;
+  needs_review?: boolean;
+  matched_row_indices?: number[];
+  matched_row_range?: [number, number] | null;
   row_count?: number;
   column_count?: number;
   row_range?: [number, number];
@@ -18,7 +22,7 @@ export interface TableInfo {
 }
 export interface SearchResult {
   chunk_id: string; parent_chunk_id?: string | null; matched_chunk_id?: string | null;
-  text: string; parent_text?: string | null;
+  text: string; parent_text?: string | null; clause_context?: string | null;
   document_id: string; document_name: string; version_number: number;
   page_start: number; page_end: number; category: Category | null; tags: Tag[];
   lifecycle_status: string; document_role: string; standard_no?: string | null;

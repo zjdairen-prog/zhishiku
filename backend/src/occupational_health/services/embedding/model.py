@@ -54,12 +54,16 @@ class Embedder:
                 self._model = self._model.half()
                 self.fp16_enabled = True
             except Exception:
-                pass
+                self.fp16_enabled = False
 
     def encode(self, texts: list[str], query: bool = False) -> list[list[float]]:
         self.load()
         prompt = self.query_instruction if query else None
         batch_size = self.batch_size
+        if self.device == "cuda" and texts:
+            # 限制同批次填充后的总长度，避免一条超长表格把整批拖入共享显存。
+            longest = max(1, max(len(text) for text in texts))
+            batch_size = min(batch_size, max(1, 4096 // longest))
         while True:
             try:
                 vectors = self._model.encode(

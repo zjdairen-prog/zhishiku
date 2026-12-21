@@ -53,3 +53,24 @@ test('表格单元格内的子行按换行分行显示', () => {
   expect(screen.getByText('Asbestos dust')).toBeInTheDocument();
   expect(screen.getByText('Asbestos fibre')).toBeInTheDocument();
 });
+
+test('命中句、条款上下文和修改提示默认可见', () => {
+  const item: SearchResult = {
+    ...result, kind: 'chunk', table: null, text: '本项应复核。',
+    clause_context: '4.3 复核条件。本项应复核。', amendment_notice: '存在修改单',
+  };
+  render(<MemoryRouter><SearchResults results={[item]} degraded={false} tookMs={2} /></MemoryRouter>);
+  expect(screen.getByText('4.3 复核条件。本项应复核。')).toBeVisible();
+  expect(screen.getByText('存在修改单')).toBeVisible();
+});
+
+test('可疑数值保留待核提示并标出命中行', () => {
+  const item: SearchResult = { ...result, table: {
+    ...result.table!, matched_row_range: [1, 1], needs_review: true,
+    rows: [result.table!.rows[0]!, [{ text: '【待核，请查原件】', rowspan: 1, colspan: 1 }]],
+  } };
+  const { container } = render(
+    <MemoryRouter><SearchResults results={[item]} degraded={false} tookMs={2} /></MemoryRouter>,
+  );
+  expect(container.querySelector('tr[data-hit] td.result-cell-review')).toHaveTextContent('待核');
+});

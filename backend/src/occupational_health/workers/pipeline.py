@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 from qdrant_client import QdrantClient
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from occupational_health.db.models.content import Chunk, MaskingAnnotation, Page
 from occupational_health.db.models.documents import Document, DocumentVersion
@@ -36,18 +37,18 @@ from occupational_health.services.documents.auto_tagging import (
 )
 from occupational_health.services.embedding.client import EmbeddingClient
 from occupational_health.services.extraction.cleaning import clean_text, correct_ocr_text
+from occupational_health.services.extraction.document_loader import (
+    document_format,
+    extract_page_text,
+)
 from occupational_health.services.extraction.latex import normalize_units
-from occupational_health.services.extraction.rapid_ocr import RapidOcrAdapter
+from occupational_health.services.extraction.mineru import MineruAdapter
 from occupational_health.services.extraction.quality import (
     PageQuality,
     page_status,
     summarize,
 )
-from occupational_health.services.extraction.document_loader import (
-    document_format,
-    extract_page_text,
-)
-from occupational_health.services.extraction.mineru import MineruAdapter
+from occupational_health.services.extraction.rapid_ocr import RapidOcrAdapter
 from occupational_health.services.indexing.publisher import (
     mark_needs_review,
     publish,
@@ -55,6 +56,7 @@ from occupational_health.services.indexing.publisher import (
 )
 from occupational_health.services.indexing.qdrant import QdrantIndexer
 from occupational_health.services.masking.service import mask_text
+from occupational_health.services.retrieval.terms import standard_number
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -150,7 +152,12 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
         job.started_at = job.started_at or now
         job.heartbeat_at = now
         # 断点续跑：从上次已处理页之后继续（首次 processed_pages 为 0）。
-        start_page = job.processed_pages
+        # 解析心跳中的进度是估算值，只有已落库的页面才能作为重试起点。
+        start_page = db.scalar(
+            select(func.max(Page.page_number)).where(
+                Page.version_id == job.version_id, Page.pipeline_revision == job.pipeline_revision
+            )
+        ) or 0
 
         # Chunk 需整体重建（聚合依赖全部页）；Page 仅在首次清空，重试时保留已完成部分。
         db.execute(
@@ -200,6 +207,10 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
                     )
                 )
 
+        if not _is_pdf(file_path):
+            # 旧版伪页数不能用于新版章节分页。
+            from occupational_health.services.extraction.document_loader import load_pages
+            job.total_pages = len(load_pages(file_path))
         pending = range(start_page + 1, job.total_pages + 1)
 
         # 阶段 0：PDF 优先用 MinerU 结构化解析（含表格 HTML），失败回退旧链路。
@@ -390,6 +401,14 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
                 db.commit()
         db.commit()
 
+        if not document.standard_no and chunks_input and chunks_input[0].page_number == 1:
+            cover = chunks_input[0].text[:350].split("代替", 1)[0]
+            number = standard_number(cover)
+            if number and re.search(r"[-—–－]\s*\d{4}$", number) and "标准" in cover:
+                document.standard_no = number
+                version = db.get(DocumentVersion, job.version_id)
+                if version:
+                    version.standard_no = number
         job.current_stage = JobStage.CHUNKING
         db.commit()
         chunk_mode = ChunkMode(job.chunk_mode or ChunkMode.FIXED.value)
@@ -451,7 +470,7 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
                 table_header=sanitize_text(chunk_data.get("table_header")),
                 table_id=sanitize_text(chunk_data.get("table_id")),
                 source_table_id=sanitize_text(chunk_data.get("table_id")),
-                section_title=sanitize_text(chunk_data.get("section_title")),
+                section_title=(sanitize_text(chunk_data.get("section_title")) or "")[:500] or None,
                 table_html=sanitize_text(chunk_data.get("table_html")),
                 is_edited=False,
                 page_offsets=chunk_data.get("page_offsets") or {},
@@ -602,10 +621,10 @@ def _embed_and_publish(job, document, settings, indexer: QdrantIndexer, db) -> N
                 .where(DocumentTag.document_id == job.document_id)
             )
         ]
-        points: list[dict] = []
-        batches = list(range(0, len(indexable), settings.embedding_batch_size))
+        batch_size = min(128, settings.embedding_batch_size)
+        batches = list(range(0, len(indexable), batch_size))
         for batch_index, start in enumerate(batches, start=1):
-            batch = indexable[start : start + settings.embedding_batch_size]
+            batch = indexable[start : start + batch_size]
             vectors = embedding.embed(
                 [
                     _embedding_text(chunk, settings.table_embedding_max_tokens)
@@ -620,6 +639,7 @@ def _embed_and_publish(job, document, settings, indexer: QdrantIndexer, db) -> N
             )
             job.heartbeat_at = _now()
             db.commit()
+            points: list[dict] = []
             for chunk, vector in zip(batch, vectors, strict=True):
                 points.append(
                     {
@@ -628,9 +648,11 @@ def _embed_and_publish(job, document, settings, indexer: QdrantIndexer, db) -> N
                         "payload": point_payload(chunk, document, tag_ids),
                     }
                 )
+            # 逐批写入，所有批次成功之前新版本对检索均不可见。
+            for offset in range(0, len(points), settings.index_batch_size):
+                indexer.upsert(points[offset : offset + settings.index_batch_size])
     finally:
         embedding.close()
-    indexer.upsert(points)
 
     job.current_stage = JobStage.PUBLISHING
     job.heartbeat_at = _now()

@@ -19,11 +19,15 @@ import os
 import re
 import subprocess
 import tempfile
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Callable
+
+import psutil
 
 from occupational_health.services.extraction.latex import latex_to_text
+from occupational_health.services.extraction.pdf_evidence import reconcile_pdf
 from occupational_health.services.extraction.table_html import (
     merge_rows,
     parse_html_table,
@@ -103,6 +107,43 @@ class ParsedPage:
     used_ocr: bool
 
 
+def _stop_parser(process: subprocess.Popen) -> None:
+    # 子进程会继续占用显存、日志和临时目录。
+    try:
+        children = psutil.Process(process.pid).children(recursive=True)
+    except psutil.Error:
+        children = []
+    for child in reversed(children):
+        try:
+            child.kill()
+        except psutil.Error:
+            continue
+    if process.poll() is None:
+        process.kill()
+    process.wait(timeout=5)
+    if children:
+        psutil.wait_procs(children, timeout=3)
+
+
+def _wait_parser(process, log_path, timeout, heartbeat) -> None:
+    deadline = time.monotonic() + timeout
+    best_progress = 0.0
+    try:
+        while process.poll() is None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f"MinerU 单段解析超过 {timeout:g} 秒，已停止")
+            try:
+                process.wait(timeout=min(5.0, remaining))
+            except subprocess.TimeoutExpired:
+                if time.monotonic() < deadline:
+                    best_progress = max(best_progress, _estimate_progress(_tail(log_path, 131_072)))
+                    heartbeat(best_progress)
+    finally:
+        if process.poll() is None:
+            _stop_parser(process)
+
+
 class MineruAdapter:
     """Parse a PDF with MinerU and return page text plus structured segments."""
 
@@ -166,6 +207,10 @@ class MineruAdapter:
 
         merged = {"pages": all_pages, "extensions": extensions}
         pages = self._convert(merged, namespace)
+        try:
+            reconcile_pdf(file_path, pages)
+        except Exception:
+            _LOGGER.warning("PDF 文字层核对不可用，继续使用原始解析结果", exc_info=True)
         _merge_cross_page_tables(pages)
         return pages
 
@@ -227,24 +272,16 @@ class MineruAdapter:
             env["MINERU_MODEL_SOURCE"] = self.settings.mineru_model_source
             env["MINERU_TELEMETRY_DISABLED"] = "1"
             with log_path.open("w", encoding="utf-8") as log:
-                process = subprocess.Popen(
+                process = subprocess.Popen(  # noqa: S603 - configured executable, no shell
                     command,
                     cwd=str(self.working_dir),
                     env=env,
                     stdout=log,
                     stderr=subprocess.STDOUT,
                 )
-                best_progress = 0.0
-                while process.poll() is None:
-                    try:
-                        process.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        try:
-                            progress = _estimate_progress(_tail(log_path, 131_072))
-                        except OSError:
-                            progress = 0.0
-                        best_progress = max(best_progress, progress)
-                        on_heartbeat(best_progress)
+                _wait_parser(
+                    process, log_path, self.settings.mineru_segment_timeout_seconds, on_heartbeat
+                )
             if process.returncode != 0:
                 tail = _tail(log_path)
                 raise RuntimeError(f"mineru-kit exited {process.returncode}: {tail}")
@@ -281,13 +318,16 @@ class MineruAdapter:
             digest = hashlib.sha256(
                 f"{stat.st_size}:{stat.st_mtime_ns}".encode()
             ).hexdigest()[:24]
+        if self.mineru.remote:
+            origin = self.mineru.remote_url or self.mineru.mode
+            digest += "-" + hashlib.sha256(origin.encode()).hexdigest()[:12]
         label = "all" if page_range is None else f"{page_range[0]}-{page_range[1]}"
         return (
             Path(self.settings.storage_root)
             / "cache"
             / "mineru"
             / digest
-            / f"{self.settings.mineru_tier}-{label}.json"
+            / f"{self.mineru.tier}-{label}.json"
         )
 
 
@@ -301,7 +341,7 @@ class MineruAdapter:
             segments: list[TableSegment] = []
             sequence = 0
 
-            def flush_prose() -> None:
+            def flush_prose(prose=prose, segments=segments) -> None:
                 # 空行保留段落边界，否则「按结构切分」会退化为按句切分。
                 body = "\n\n".join(part for part in prose if part.strip()).strip()
                 prose.clear()
@@ -432,15 +472,20 @@ def _normalise_header(segment: TableSegment) -> str:
 def _same_table(first: TableSegment, second: TableSegment) -> bool:
     left = _normalise_header(first)
     right = _normalise_header(second)
-    if left and right and left == right:
-        return True
     first_caption = (first.section_title or "").strip()
     second_caption = (second.section_title or "").strip()
     if first_caption and second_caption:
-        if first_caption == second_caption:
-            return True
-        if "续" in second_caption or second_caption.startswith(first_caption):
-            return True
+        def number(title):
+            found = re.match(r"(?:附?表|Table)\s*([A-Za-z]?\s*\d+(?:\.\d+)*)", title, re.I)
+            return found[1].strip() if found else ""
+
+        first_no, second_no = number(first_caption), number(second_caption)
+        if first_no and second_no and first_no != second_no:
+            return False
+        if first_caption == second_caption or "续" in second_caption:
+            return bool(left == right or (first_no and first_no == second_no))
+    elif left and left == right:
+        return True
     return False
 
 
@@ -452,7 +497,11 @@ def _merge_cross_page_tables(pages: dict[int, ParsedPage]) -> None:
     """
     previous: int | None = None
     for page_number in sorted(pages):
-        if previous is None or page_number != previous + 1:
+        if previous is None or not pages[previous].segments:
+            previous = page_number
+            continue
+        tail = pages[previous].segments[-1]
+        if page_number != (tail.end_page or previous) + 1:
             previous = page_number
             continue
         prev_segments = pages[previous].segments
@@ -486,7 +535,8 @@ def _merge_cross_page_tables(pages: dict[int, ParsedPage]) -> None:
             previous,
             page_number,
         )
-        previous = page_number
+        if current_segments:
+            previous = page_number
 
 
 def _tail(path: Path, limit: int = 800) -> str:

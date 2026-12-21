@@ -64,27 +64,52 @@ function CellLines({ text }: { text: string }) {
 }
 
 function TableView({ table }: { table: TableInfo }) {
+  const scrollBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = scrollBox.current;
+    const row = box?.querySelector<HTMLElement>('tr[data-hit]');
+    if (box && row) {
+      const headerHeight = box.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+      box.scrollTop = Math.max(
+        0, row.getBoundingClientRect().top - box.getBoundingClientRect().top
+          + box.scrollTop - headerHeight - 8,
+      );
+    }
+  }, [table]);
+  const headerRows = table.header_rows ?? 1;
   if (table.rows.length === 0) return <p>{table.header ?? '表格内容为空'}</p>;
   return (
     <div className="result-table table-view">
-      <div className="result-table-scroll">
+      <div className="result-table-scroll" ref={scrollBox}>
         <table>
-          <tbody>
-            {table.rows.map((row, rowIndex) => (
+          <thead>
+            {table.rows.slice(0, headerRows).map((row, rowIndex) => (
               <tr key={rowIndex}>
                 {row.map((cell, cellIndex) => (
-                  rowIndex === 0 ? (
-                    <th key={cellIndex} rowSpan={cell.rowspan} colSpan={cell.colspan}>
-                      <CellLines text={cell.text} />
-                    </th>
-                  ) : (
-                    <td key={cellIndex} rowSpan={cell.rowspan} colSpan={cell.colspan}>
-                      <CellLines text={cell.text} />
-                    </td>
-                  )
+                  <th key={cellIndex} rowSpan={cell.rowspan} colSpan={cell.colspan}>
+                    <CellLines text={cell.text} />
+                  </th>
                 ))}
               </tr>
             ))}
+          </thead>
+          <tbody>
+            {table.rows.slice(headerRows).map((row, index) => {
+              const rowIndex = index + headerRows;
+              const range = table.matched_row_range;
+              const hit = table.matched_row_indices?.includes(rowIndex)
+                ?? (range && rowIndex >= range[0] && rowIndex <= range[1]);
+              return (
+                <tr key={rowIndex} data-hit={hit || undefined}>
+                  {row.map((cell, cellIndex) => (
+                    <td key={cellIndex} rowSpan={cell.rowspan} colSpan={cell.colspan}
+                      className={cell.text.includes('【待核') ? 'result-cell-review' : undefined}>
+                      <CellLines text={cell.text} />
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -108,6 +133,7 @@ function TableResult({ table, onExpand }: { table: TableInfo; onExpand: () => vo
           </button>
         </div>
       </div>
+      {table.needs_review && <p className="hint">表中有待核单元格，请核对原件后再引用。</p>}
       <TableView table={table} />
       <p className="hint">整表共 {table.total_rows} 行</p>
     </div>
@@ -140,6 +166,10 @@ export function SearchResults({ results, degraded, tookMs }: { results: SearchRe
                 {result.page_end !== result.page_start ? `-${result.page_end}` : ''} 页
                 {result.kind === 'table' && <span className="result-kind">表格</span>}
               </h3>
+              {result.standard_no && !result.document_name.includes(result.standard_no) && (
+                <p className="hint">{result.standard_no}</p>
+              )}
+              {result.amendment_notice && <p className="hint">{result.amendment_notice}</p>}
               {result.kind === 'table' && result.table ? (
                 <TableResult
                   table={result.table}
@@ -151,11 +181,17 @@ export function SearchResults({ results, degraded, tookMs }: { results: SearchRe
               ) : (
                 <div className="result-text-block">
                   <p>{result.text}</p>
+                  {result.clause_context && (
+                    <div className="clause-context">
+                      <strong>条款上下文</strong>
+                      <p>{result.clause_context}</p>
+                    </div>
+                  )}
                   <div className="result-actions">
                     <CopyButton
                       label="复制正文"
                       hint="复制该正文块的完整文本"
-                      onCopy={() => copyPlainText(result.text)}
+                      onCopy={() => copyPlainText(result.clause_context ?? result.text)}
                     />
                     <button
                       type="button"

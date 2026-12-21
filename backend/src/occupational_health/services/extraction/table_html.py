@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import html as html_lib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from html.parser import HTMLParser
 
 from occupational_health.services.extraction.latex import (
@@ -73,7 +73,9 @@ class _TableParser(HTMLParser):
             # 否则表格文本和向量化输入里全是 LaTeX 命令。
             self._row.append(
                 TableCell(
-                    normalize_units(normalize_math_text(text)),
+                    "\n".join(
+                        normalize_units(normalize_math_text(line)) for line in text.split("\n")
+                    ),
                     self._cell["rowspan"],
                     self._cell["colspan"],
                 )
@@ -90,6 +92,49 @@ def parse_html_table(source: str) -> list[list[TableCell]]:
     parser.feed(source)
     parser.close()
     return parser.rows
+
+
+def header_depth(rows: list[list[TableCell]]) -> int:
+    if not rows or not rows[0]:
+        return 0
+    return min(len(rows), max(cell.rowspan for cell in rows[0]), 4)
+
+
+_REVIEW = "【待核，请查原件】"
+_LIMIT_HEADER = re.compile(r"PC[-_ ]?(?:TWA|STEL)|MAC|限值|OEL", re.I)
+_VALUE = re.compile(r"[0-9]+(?:\.[0-9]+)?")
+_MULTIPLE = re.compile(r"(?:\d+\.){2,}\d+|[-—―]{2,}\d+(?:\.\d+)?")
+
+
+def canonical_rows(rows: list[list[TableCell]]) -> list[list[TableCell]]:
+    """保留跨行跨列。只有明确分行的多档数值才与对应的名称对齐。"""
+    depth = header_depth(rows)
+    if not depth:
+        return rows
+    headers = expand_rows(rows[:depth])
+    limits = {
+        i for header in headers for i, text in enumerate(header) if _LIMIT_HEADER.search(text)
+    }
+    output = rows[:depth]
+    for row in rows[depth:]:
+        # 对存在跨行影响的行不推断列，避免把条款号当作粘连数。
+        if not limits or len(row) != len(headers[0]) or any(c.rowspan > 1 for c in row):
+            output.append(row)
+            continue
+        cells = list(row)
+        markers = any(re.fullmatch(r"[-—―](?:\s*[-—―])+", c.text) for c in row)
+        grouped = markers or any(
+            "\n" not in c.text and re.search(r"\d[-‐‑–—－]\d{2}[-‐‑–—－]\d", c.text)
+            and c.text.count("-") >= 4 for c in row
+        )
+        for index in limits:
+            if index >= len(cells):
+                continue
+            text = cells[index].text
+            if _MULTIPLE.fullmatch(text) or (grouped and _VALUE.fullmatch(text)):
+                cells[index] = replace(cells[index], text=_REVIEW)
+        output.append(cells)
+    return output
 
 
 def _known_subrow_repair(row: list[str]) -> list[list[str]] | None:
@@ -214,8 +259,9 @@ def merge_rows(
         return list(second)
     if not second:
         return list(first)
-    if drop_header and header_signature(first) == header_signature(second):
-        return [*first, *second[1:]]
+    depth = header_depth(first)
+    if drop_header and depth and first[:depth] == second[:depth]:
+        return [*first, *second[depth:]]
     return [*first, *second]
 
 

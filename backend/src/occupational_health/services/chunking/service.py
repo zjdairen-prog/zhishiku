@@ -5,10 +5,17 @@ import re
 from dataclasses import dataclass
 
 from occupational_health.domain.enums import ChunkMode, ChunkRole
-from occupational_health.services.extraction.table_html import expand_rows
+from occupational_health.services.extraction.document_loader import SECTION_HEADING
+from occupational_health.services.extraction.table_html import (
+    canonical_rows,
+    header_depth,
+    parse_html_table,
+    rows_to_html,
+    rows_to_text,
+)
 from occupational_health.services.extraction.tables import TableSegment, split_table_segments
 
-SENTENCE_BOUNDARY = re.compile(r"(?<=[。！？；])\s*|(?<=[.!?;])(?=\s)")
+SENTENCE_BOUNDARY = re.compile(r"(?<=[。！？；])\s*|(?<=[!?;])|(?<=\.)(?=\s|[\u4e00-\u9fff])")
 # 段落边界：空行，或 Markdown / 结构化文档的标题行行首。
 PARAGRAPH_BOUNDARY = re.compile(r"\n\s*\n|^(?=#{1,6}\s)", re.MULTILINE)
 TOKEN_RUN = re.compile(r"[\u4e00-\u9fff]|[A-Za-z0-9]+(?:[._/-][A-Za-z0-9]+)*|[^\s]|\s+")
@@ -125,7 +132,11 @@ def split_pages(
 
     last_page: int | None = None
     for page in pages:
-        if resolved == ChunkMode.STRUCTURE and last_page is not None and page.page_number != last_page:
+        if (
+            resolved == ChunkMode.STRUCTURE
+            and last_page is not None
+            and page.page_number != last_page
+        ):
             flush_prose()
         last_page = page.page_number
         segments = (page_segments or {}).get(page.page_number)
@@ -170,13 +181,15 @@ def split_pages(
                     prose_parts.clear()
                     prose_pages.clear()
                 # 表题注常被解析器同时算进表格文本，避免重复拼接。
-                if lead and lead in segment.text:
+                rows = canonical_rows(parse_html_table(segment.html or ""))
+                table_text = rows_to_text(segment.section_title, rows) if rows else segment.text
+                if lead and lead in table_text:
                     lead = ""
                 if lead:
                     page_numbers = sorted(set(page_numbers) | {lead_page})
-                    text = f"{lead}\n\n{segment.text}"
+                    text = f"{lead}\n\n{table_text}"
                 else:
-                    text = segment.text
+                    text = table_text
                 chunks.append(
                     _build_chunk(
                         text,
@@ -187,7 +200,8 @@ def split_pages(
                         table_header=segment.header,
                         table_id=segment.table_id,
                         section_title=segment.section_title,
-                        html=segment.html,
+                        html=rows_to_html(rows) if rows else segment.html,
+                        page_offsets={"header_rows": header_depth(rows) or 1},
                     )
                 )
                 ordinal += 1
@@ -243,15 +257,19 @@ def _split_by_structure(text: str, target: int) -> list[str]:
 def _split_by_fixed(text: str, target: int) -> list[str]:
     parts: list[str] = []
     current = ""
+    count = 0
     for run in TOKEN_RUN.findall(text):
         if run.isspace():
             current += run
             continue
-        if approximate_token_count(current + run) > target and current.strip():
+        cost = approximate_token_count(run)
+        if count + cost > target and current.strip():
             parts.append(current.strip())
             current = run
+            count = cost
         else:
             current += run
+            count += cost
     if current.strip():
         parts.append(current.strip())
     return parts
@@ -266,6 +284,61 @@ _SPLITTERS = {
 
 _HEADING_LINE = re.compile(r"^\s{0,3}#{1,6}\s+\S")
 _TABLE_SEPARATOR = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$")
+
+
+_EQUATION_LABEL = re.compile(
+    r"(?:[.．·…⋯\s]*[（(]\s*(?:[A-Za-z]\.?)?\d+(?:\.\d+)*\s*[）)]|[.．·…⋯]{2,})"
+)
+_VARIABLE_DESCRIPTION = re.compile(r"^[A-Za-zα-ωΑ-Ω][\w₀-₉()/-]{0,20}\s+[\u4e00-\u9fff]")
+
+
+def _formula_block(units: list[dict], index: int, max_tokens: int) -> dict:
+    """Attach a local lead-in, detached equation number and variable descriptions."""
+    unit = units[index]
+    neighbours = [unit]
+    budget = max_tokens - approximate_token_count(unit["text"])
+    if index:
+        previous = units[index - 1]
+        lead = previous["text"]
+        size = approximate_token_count(lead)
+        if (
+            previous["block_type"] == "text"
+            and previous["page_end"] >= unit["page_start"] - 1
+            and "式" in lead[-120:]
+            and size <= budget
+        ):
+            neighbours.insert(0, previous)
+            budget -= size
+
+    definitions = False
+    for candidate in units[index + 1 : index + 13]:
+        if candidate["block_type"] == "table" or candidate["page_start"] > unit["page_end"] + 1:
+            break
+        body = candidate["text"].strip()
+        size = approximate_token_count(body)
+        if size > budget:
+            break
+        # MinerU can mark a variable definition as a formula. Never absorb another equation.
+        describes = ("——" in body[:60] or "—" in body[:15]) and not re.search(r"[=＝]", body)
+        if candidate["block_type"] == "formula" and not (definitions and describes):
+            break
+        if not definitions and _EQUATION_LABEL.fullmatch(body):
+            pass
+        elif body.startswith(("式中", "其中")) or describes:
+            definitions = True
+        elif not (definitions and _VARIABLE_DESCRIPTION.match(body)):
+            break
+        neighbours.append(candidate)
+        budget -= size
+    if len(neighbours) == 1:
+        return unit
+    return _build_chunk(
+        "\n\n".join(n["text"] for n in neighbours),
+        [neighbours[0]["page_start"], neighbours[-1]["page_end"]],
+        unit["ordinal"],
+        0,
+        block_type="formula",
+    )
 
 
 def _split_parent_child(
@@ -310,7 +383,9 @@ def _split_parent_child(
         )
         prose.clear()
 
-    for unit in units:
+    for index, unit in enumerate(units):
+        if unit.get("block_type") == "formula":
+            unit = _formula_block(units, index, parent_max)
         if unit.get("block_type") in {"table", "formula"}:
             flush_prose()
             parent = dict(unit)
@@ -333,7 +408,8 @@ def _split_parent_child(
                 ends = [item["page_end"] for item in prose] + [candidate["page_end"]]
                 page_span = max(ends) - min(starts) + 1
             if prose and (
-                page_span > MAX_PARENT_PAGE_SPAN
+                SECTION_HEADING.match(part)
+                or page_span > MAX_PARENT_PAGE_SPAN
                 or approximate_token_count(
                     "\n\n".join(item["text"] for item in [*prose, candidate])
                 )
@@ -520,13 +596,16 @@ def _table_children(parent: dict, target: int, max_tokens: int) -> list[dict]:
                 section_title=parent.get("section_title"),
             )
         ]
-    header = rows[0]
-    data_rows = rows[1:]
+    depth = min(len(rows), int((parent.get("page_offsets") or {}).get("header_rows", 1)))
+    header = "\n".join(rows[:depth])
+    data_rows = rows[depth:]
+    if not data_rows:
+        return [_table_child_text(parent, "", header, [], 1, 1)]
     caption = (parent.get("section_title") or "").strip()
     children: list[dict] = []
     current: list[str] = []
-    start = 1
-    for index, row in enumerate(data_rows, start=1):
+    start = depth
+    for index, row in enumerate(data_rows, start=depth):
         trial = [header, *current, row]
         if current and approximate_token_count("\n".join(trial)) > target:
             children.append(
@@ -538,7 +617,7 @@ def _table_children(parent: dict, target: int, max_tokens: int) -> list[dict]:
             current.append(row)
     if current:
         children.append(
-            _table_child_text(parent, caption, header, current, start, len(data_rows))
+            _table_child_text(parent, caption, header, current, start, len(rows) - 1)
         )
     return children
 

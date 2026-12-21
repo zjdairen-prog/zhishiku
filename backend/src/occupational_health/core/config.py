@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     job_history_keep: int = Field(default=10, ge=0, le=1000)
     rrf_k: int = Field(default=60, ge=1)
     recall_candidates: int = Field(default=50, ge=1)
+    # A/B 评测未见稳定收益，默认延用原有的逐字匹配和表格权重。
+    skip_short_query_boost: bool = False
+    downrank_drafting_tables: bool = False
+    index_batch_size: int = Field(default=64, ge=1, le=512)
     log_retention_days: int = Field(default=180, ge=1)
     qwen_model_id: str = "Qwen/Qwen3-Embedding-0.6B"
     qwen_revision: str = "replace-with-full-40-char-commit-hash"
@@ -60,7 +64,7 @@ class Settings(BaseSettings):
         "Given an occupational-health query, retrieve relevant passages"
     )
     embedding_url: str = "http://127.0.0.1:8001"
-    # auto = 有可用 CUDA 就用显卡，否则回退 CPU；cuda = 强制显卡（不可用时启动失败）；cpu = 强制 CPU。
+    # auto 优先 CUDA，不可用时回退 CPU。强制 cuda 且无可用显卡时启动失败。
     embedding_device: Literal["auto", "cuda", "cpu"] = "auto"
     embedding_fp16: bool = True
     embedding_timeout_seconds: float = Field(default=60, gt=0)
@@ -90,6 +94,7 @@ class Settings(BaseSettings):
     mineru_segment_pages: int = Field(default=10, ge=0, le=200)
     # 分段结果缓存，任务重试时跳过已解析的段，避免重复跑数分钟的模型推理。
     mineru_segment_cache_enabled: bool = True
+    mineru_segment_timeout_seconds: float = Field(default=1200, gt=0)
     request_timeout_seconds: float = Field(default=30, gt=0)
     # 反向代理与部署：只有来自这些地址的连接才信任 CF-Connecting-IP / X-Forwarded-For。
     trusted_proxy_ips: str = "127.0.0.1,::1"

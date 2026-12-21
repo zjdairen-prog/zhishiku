@@ -11,11 +11,26 @@ from occupational_health.services.indexing.schema import COLLECTION, ensure_coll
 class QdrantIndexer:
     def __init__(self, client: QdrantClient) -> None:
         self.client = client
+        self._ready = False
 
     def upsert(self, points: list[dict]) -> None:
-        ensure_collection(self.client)
-        self.client.upsert(
-            COLLECTION, points=[models.PointStruct(**point) for point in points]
+        if not self._ready:
+            ensure_collection(self.client)
+            self._ready = True
+        self.client.upsert(COLLECTION, points=[models.PointStruct(**point) for point in points])
+
+    def set_document_lifecycle(self, document_id: uuid.UUID, metadata: dict) -> None:
+        self.client.set_payload(
+            COLLECTION,
+            metadata,
+            models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="document_id", match=models.MatchValue(value=str(document_id))
+                    )
+                ]
+            ),
+            wait=True,
         )
 
     def set_document_taxonomy(

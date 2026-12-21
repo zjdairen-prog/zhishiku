@@ -32,8 +32,8 @@ class FakeClipboardItem {
 // jsdom 的 Blob 没有 text()，用轻量替身读取写入内容。
 class FakeBlob {
   constructor(public readonly parts: string[], public readonly type: string) {}
-  async text(): Promise<string> {
-    return this.parts.join('');
+  text(): Promise<string> {
+    return Promise.resolve(this.parts.join(''));
   }
 }
 
@@ -110,9 +110,7 @@ describe('clipboard 写入', () => {
   it('富文本写入失败时降级为纯文本表格', async () => {
     vi.stubGlobal('ClipboardItem', FakeClipboardItem);
     vi.stubGlobal('Blob', FakeBlob);
-    const { write, writeText } = stubClipboard(async () => {
-      throw new Error('denied');
-    });
+    const { write, writeText } = stubClipboard(() => Promise.reject(new Error('denied')));
     await copyRichTable(table);
     expect(write).toHaveBeenCalledTimes(1);
     expect(writeText).toHaveBeenCalledWith(tableToPlain(table));
@@ -156,4 +154,14 @@ describe('clipboard 写入', () => {
     await copyPlainText('正文内容。\n第二段。');
     expect(writeText).toHaveBeenCalledWith('正文内容。\n第二段。');
   });
+});
+
+it('复制保留分档数值分隔和待核提示', () => {
+  const tiers: TableInfo = { ...table, rows: [[
+    { text: '甲\n乙', rowspan: 1, colspan: 1 },
+    { text: '0.05\n1', rowspan: 1, colspan: 1 },
+    { text: '【待核，请查原件】', rowspan: 1, colspan: 1 },
+  ]] };
+  expect(tableToPlain(tiers)).toContain('0.05 / 1\t【待核');
+  expect(tableToHtml(tiers)).toContain('0.05<br>1');
 });

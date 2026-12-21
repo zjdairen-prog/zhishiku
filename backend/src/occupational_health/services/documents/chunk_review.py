@@ -24,7 +24,17 @@ from occupational_health.services.chunking.service import (
     approximate_token_count,
     build_children_from_parents,
 )
-from occupational_health.services.extraction.table_html import parse_html_table
+from occupational_health.services.extraction.table_html import (
+    canonical_rows,
+    header_depth,
+    markdown_rows_to_html,
+    parse_html_table,
+    rows_to_html,
+)
+from occupational_health.services.extraction.tables import is_divider
+from occupational_health.services.masking.service import mask_text
+from occupational_health.services.retrieval.table_evidence import amendment_rows, table_payload
+from occupational_health.services.retrieval.terms import standard_number
 
 logger = logging.getLogger(__name__)
 
@@ -151,7 +161,7 @@ def _regenerate_children(db, job: ProcessingJob) -> int:
                 page_end=child["page_end"],
                 source_types=parent.source_types,
                 raw_text=child["text"],
-                masked_text=child["text"],
+                masked_text=mask_text(child["text"])[0],
                 block_type=child["block_type"],
                 table_header=child.get("table_header"),
                 table_id=child.get("table_id"),
@@ -227,6 +237,10 @@ class ChunkReviewService:
                     raise ApiError(404, "NOT_FOUND", "切分块不存在或尚未入库")
             data = _chunk_dict(chunk)
             data.pop("raw_text", None)
+            data.pop("table_html", None)
+            for name in ("table_header", "section_title"):
+                if data.get(name):
+                    data[name] = mask_text(data[name])[0]
             data["text"] = chunk.masked_text
             document = db.get(Document, chunk.document_id)
             version = (
@@ -239,7 +253,17 @@ class ChunkReviewService:
             data["lifecycle_status"] = (
                 document.lifecycle_status.value if document else None
             )
-            data["standard_no"] = document.standard_no if document else None
+            data["standard_no"] = (
+                document.standard_no or standard_number(document.title) if document else None
+            )
+            if chunk.block_type == "table" and chunk.table_html and document:
+                changes = amendment_rows(db, [document]).get(data["standard_no"])
+                table = table_payload(
+                    {"table_html": chunk.table_html, "section_title": chunk.section_title},
+                    amendments=changes,
+                )
+                if table["rows"]:
+                    data["text"] = table["markdown"]
             data["version_number"] = version.version_number if version else None
             return data
 
@@ -253,7 +277,22 @@ class ChunkReviewService:
             job = self._reviewable(db, job_id)
             chunk = self._owned_chunk(db, job, chunk_id)
             chunk.raw_text = content
-            chunk.masked_text = content
+            chunk.masked_text = mask_text(content)[0]
+            if chunk.block_type == "table":
+                # 编辑后的 Markdown 取代旧 HTML，避免检索与确认页显示不同版本。
+                lines = [
+                    line.strip()
+                    for line in content.splitlines()
+                    if line.strip().startswith("|")
+                    and not is_divider([c.strip() for c in line.strip().strip("|").split("|")])
+                ]
+                rows = canonical_rows(parse_html_table(markdown_rows_to_html(lines)))
+                chunk.table_html = rows_to_html(rows) if rows else None
+                chunk.table_header = lines[0] if lines else None
+                chunk.page_offsets = {
+                    **(chunk.page_offsets or {}),
+                    "header_rows": header_depth(rows) or 1,
+                }
             chunk.token_count = approximate_token_count(content)
             chunk.content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
             chunk.is_edited = True
@@ -311,6 +350,11 @@ class ChunkReviewService:
             head.section_title = _first(chunks, "section_title")
             html_parts = [chunk.table_html for chunk in chunks if chunk.table_html]
             head.table_html = "\n".join(html_parts) or None
+            if head.table_html:
+                head.page_offsets = {
+                    **(head.page_offsets or {}),
+                    "header_rows": header_depth(parse_html_table(head.table_html)) or 1,
+                }
             if len(head.raw_text) > _MAX_CHUNK_CHARS:
                 raise ApiError(
                     400, "VALIDATION_ERROR", "合并后的内容过长，请减少合并的块数"

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import time
 import uuid
 
@@ -15,15 +16,27 @@ from occupational_health.db.models.taxonomy import (
     Tag,
 )
 from occupational_health.db.session import SessionLocal
+from occupational_health.domain.enums import DocumentRole
+from occupational_health.services.extraction.cleaning import correct_ocr_text
 from occupational_health.services.retrieval.fusion import reciprocal_rank_fusion
 from occupational_health.services.retrieval.highlights import find_highlights
+from occupational_health.services.retrieval.keyword import numeric_unit_match
+from occupational_health.services.retrieval.table_evidence import (
+    amendment_rows,
+    flag_unversioned_limits,
+)
+from occupational_health.services.retrieval.table_evidence import (
+    table_payload as _table_payload,
+)
 from occupational_health.services.retrieval.terms import (
+    CAS,
+    cas_numbers,
+    evidence_weight,
     extract_exact_terms,
-    verbatim_coverage,
+    standard_matches,
+    standard_number,
 )
 from occupational_health.services.retrieval.validation import validate_query
-from occupational_health.services.extraction.cleaning import correct_ocr_text
-from occupational_health.services.extraction.table_html import expand_rows, parse_html_table
 from occupational_health.services.retrieval.visibility import visible_chunks
 
 
@@ -73,9 +86,7 @@ class RetrievalService:
                 try:
                     semantic_ranked = [
                         chunk_id
-                        for chunk_id, _ in self.semantic.retrieve(
-                            query, recall_limit, qfilter
-                        )
+                        for chunk_id, _ in self.semantic.retrieve(query, recall_limit, qfilter)
                     ]
                 except Exception:
                     local_degraded.append("semantic")
@@ -109,26 +120,11 @@ class RetrievalService:
             )
 
         fused, semantic_ranked, keyword_ranked, degraded = retrieve_with(qdrant_filter)
-        if not fused and has_scope:
-            # 显式过滤无结果时回退全库，避免漏检。
-            relaxed = models.Filter(
-                must=[
-                    models.FieldCondition(
-                        key="index_visible", match=models.MatchValue(value=True)
-                    )
-                ]
-            )
-            fused, semantic_ranked, keyword_ranked, relaxed_degraded = retrieve_with(relaxed)
-            degraded.extend(item for item in relaxed_degraded if item not in degraded)
-            degraded.append("filter_relaxed")
         if len(degraded) >= 2 and {"semantic", "keyword"}.issubset(set(degraded)):
             from occupational_health.core.errors import ApiError
 
             raise ApiError(503, "INDEX_UNAVAILABLE", "检索服务暂时不可用，请稍后重试")
-        chunk_ids = [
-            uuid.UUID(chunk_id)
-            for chunk_id, _ in fused[:recall_limit]
-        ]
+        chunk_ids = [uuid.UUID(chunk_id) for chunk_id, _ in fused]
         visible = visible_chunks(chunk_ids)
         parent_ids = [
             uuid.UUID(record["parent_chunk_id"])
@@ -137,18 +133,14 @@ class RetrievalService:
         ]
         parents = visible_chunks(parent_ids) if parent_ids else {}
         contexts = self._contexts(
-            {
-                item["document_id"]
-                for item in [*visible.values(), *parents.values()]
-            }
+            {item["document_id"] for item in [*visible.values(), *parents.values()]}
         )
         terms = (
-            extract_exact_terms(query)
-            or [token for token in query.split() if len(token) >= 2][:8]
+            extract_exact_terms(query) or [token for token in query.split() if len(token) >= 2][:8]
         )
-        items = []
-        seen_targets: set[uuid.UUID] = set()
+        best: dict[uuid.UUID, tuple[float, dict, dict, dict]] = {}
         scenario_ids = {str(value) for value in filters.get("scenario_ids") or []}
+        required_cas = set(cas_numbers(query)) if CAS.fullmatch(query) else set()
         for chunk_id, _score in fused:
             child_id = uuid.UUID(chunk_id)
             child = visible.get(child_id)
@@ -163,9 +155,8 @@ class RetrievalService:
                 if not record:
                     record = child
                     target_id = child_id
-            if not record or target_id in seen_targets:
+            if not record:
                 continue
-            seen_targets.add(target_id)
             context_text = record["raw_text"] if include_raw else record["text"]
             # 正文块展示命中的句子子块；整段父块放在 parent_text 里供「上下文」查看。
             if record["block_type"] == "table":
@@ -175,6 +166,10 @@ class RetrievalService:
                 text = display["raw_text"] if include_raw else display["text"]
                 parent_text = context_text if display is not record else None
             context = contexts.get(record["document_id"], {})
+            if not filters.get("include_replaced") and context.get(
+                "lifecycle_status", "current"
+            ) not in {"current", "pending"}:
+                continue
             common = {
                 # chunk_id 指向命中的句子块，前端据此在原文里高亮这一句。
                 "chunk_id": str(child_id) if display is not record else str(target_id),
@@ -182,6 +177,7 @@ class RetrievalService:
                 "matched_chunk_id": str(child_id),
                 "text": text,
                 "parent_text": parent_text,
+                "clause_context": clause_context(text, parent_text),
                 "document_id": str(record["document_id"]),
                 "document_name": context.get("name", ""),
                 "version_number": record["version_number"],
@@ -191,36 +187,68 @@ class RetrievalService:
                 "tags": context.get("tags", []),
                 "lifecycle_status": context.get("lifecycle_status", "current"),
                 "document_role": context.get("document_role", "main"),
-                "standard_no": context.get("standard_no"),
+                "standard_no": context.get("standard_no")
+                or standard_number(context.get("name", "")),
                 "related_documents": context.get("related_documents", []),
                 "amendment_notice": context.get("amendment_notice"),
                 "scores": {"rrf": round(_score, 4)},
-                "recall_sources": (
-                    ["semantic"]
-                    if chunk_id in semantic_ranked and chunk_id not in keyword_ranked
-                    else ["keyword"]
-                ),
-                "highlights": find_highlights(text, terms),
+                "recall_sources": [
+                    name
+                    for name, ids in (("semantic", semantic_ranked), ("keyword", keyword_ranked))
+                    if chunk_id in ids
+                ],
             }
             category = common.get("category") or {}
             boost = 1.1 if scenario_ids and str(category.get("id")) in scenario_ids else 1.0
+            if standard_matches(query, common["standard_no"]):
+                boost *= 3.0
             if common.get("document_role") in {"amendment", "corrigendum", "supplement"}:
-                boost *= 1.05
+                boost *= 1.8 if record["block_type"] == "table" else 1.05
+            if (
+                ("修改单" in query and common["document_role"] == "amendment")
+                or ("勘误" in query and common["document_role"] == "corrigendum")
+            ):
+                boost *= 2
             if common.get("lifecycle_status") in {"replaced", "abolished", "superseded"}:
                 boost *= 0.8
-            # 自动场景、修改单和状态只改变排序，不参与 Qdrant 过滤。
-            # RRF 分数区间很窄（1/61 与 1/110 只差一倍），整句粘贴时逐字重合的块
-            # 常被语义噪声压到后面，这里按重合比例额外加权（按父块全文计算，保持稳定）。
-            rank_score = _score * boost * (1 + 4 * verbatim_coverage(query, context_text))
-            # 整表一个 chunk；历史 table_row / table_summary 按普通文本块兼容返回。
+            # 对命中的子块评分后再按父块去重，保留真正命中的行区间。
+            is_table = record["block_type"] == "table"
+            evidence = display["raw_text" if include_raw else "text"]
+            if (
+                record["block_type"] == "formula"
+                and re.search(r"公式|怎么算|如何计算|怎么计算|计算方法|计算式", query)
+                and ("式中" in evidence or "其中" in evidence)
+            ):
+                boost *= 1.5
+            if numeric_unit_match(query, evidence) is False:
+                continue
+            if required_cas and not required_cas.intersection(cas_numbers(evidence)):
+                continue
+            rank_score = _score * boost * evidence_weight(query, evidence, is_table, self.settings)
+            if target_id not in best or rank_score > best[target_id][0]:
+                best[target_id] = (rank_score, common, record, display)
+
+        items = []
+        for _, item, record, display in sorted(best.values(), key=lambda entry: -entry[0])[:top_k]:
+            item["kind"] = "chunk"
             if record["block_type"] == "table":
-                item = {**common, "kind": "table", "table": _table_payload(record)}
-            else:
-                item = {**common, "kind": "chunk"}
-            item["_rank_score"] = rank_score
+                table = _table_payload(
+                    record,
+                    display.get("page_offsets"),
+                    include_raw,
+                    contexts.get(record["document_id"], {}).get("amended_rows"),
+                    query=query,
+                )
+                if table["rows"]:
+                    item["kind"] = "table"
+                    item["text"] = table.pop("markdown")
+                    item["table"] = table
+                    if table.get("row_amendments"):
+                        item["amendment_notice"] = "表内有修改单或勘误涉及的条目，请核对标注行。"
             items.append(item)
-        items.sort(key=lambda item: item.pop("_rank_score", 0), reverse=True)
-        items = items[:top_k]
+        flag_unversioned_limits(items)
+        for item in items:
+            item["highlights"] = find_highlights(item["text"], terms)
         took_ms = round((time.perf_counter() - started) * 1000)
         self._audit(
             principal,
@@ -248,9 +276,7 @@ class RetrievalService:
 
     def _build_filter(self, filters: dict) -> models.Filter | None:
         must: list[models.Condition] = [
-            models.FieldCondition(
-                key="index_visible", match=models.MatchValue(value=True)
-            )
+            models.FieldCondition(key="index_visible", match=models.MatchValue(value=True))
         ]
         if not filters.get("include_replaced"):
             must.append(
@@ -264,9 +290,7 @@ class RetrievalService:
             must.append(
                 models.FieldCondition(
                     key="document_id",
-                    match=models.MatchAny(
-                        any=[str(value) for value in filters["document_ids"]]
-                    ),
+                    match=models.MatchAny(any=[str(value) for value in filters["document_ids"]]),
                 )
             )
         if filters.get("category_ids"):
@@ -274,9 +298,7 @@ class RetrievalService:
             # 场景过滤默认包含通用场景，避免漏掉普适标准。
             with SessionLocal() as db:
                 general = db.scalar(
-                    select(Category).where(
-                        Category.code == "general", Category.active.is_(True)
-                    )
+                    select(Category).where(Category.code == "general", Category.active.is_(True))
                 )
             if general and str(general.id) not in category_ids:
                 category_ids.append(str(general.id))
@@ -290,9 +312,7 @@ class RetrievalService:
             must.append(
                 models.FieldCondition(
                     key="tag_ids",
-                    match=models.MatchAny(
-                        any=[str(value) for value in filters["tag_ids"]]
-                    ),
+                    match=models.MatchAny(any=[str(value) for value in filters["tag_ids"]]),
                 )
             )
         block_types = filters.get("block_types") or []
@@ -308,9 +328,7 @@ class RetrievalService:
                 else:
                     expanded.add(item)
             must.append(
-                models.FieldCondition(
-                    key="block_type", match=models.MatchAny(any=sorted(expanded))
-                )
+                models.FieldCondition(key="block_type", match=models.MatchAny(any=sorted(expanded)))
             )
         if filters.get("uploaded_from") or filters.get("uploaded_to"):
             range_filter: dict = {}
@@ -319,9 +337,7 @@ class RetrievalService:
             if filters.get("uploaded_to"):
                 range_filter["lte"] = filters["uploaded_to"]
             must.append(
-                models.FieldCondition(
-                    key="uploaded_at", range=models.Range(**range_filter)
-                )
+                models.FieldCondition(key="uploaded_at", range=models.DatetimeRange(**range_filter))
             )
         return models.Filter(must=must)
 
@@ -331,16 +347,12 @@ class RetrievalService:
         with SessionLocal() as db:
             documents = {
                 document.id: document
-                for document in db.scalars(
-                    select(Document).where(Document.id.in_(document_ids))
-                )
+                for document in db.scalars(select(Document).where(Document.id.in_(document_ids)))
             }
             category_ids = {document.category_id for document in documents.values()}
             categories = {
                 category.id: category
-                for category in db.scalars(
-                    select(Category).where(Category.id.in_(category_ids))
-                )
+                for category in db.scalars(select(Category).where(Category.id.in_(category_ids)))
             }
             relations = list(
                 db.scalars(
@@ -351,30 +363,34 @@ class RetrievalService:
                 )
             )
             related_ids = {
-                relation.target_document_id if relation.source_document_id in document_ids else relation.source_document_id
+                other
                 for relation in relations
+                for other in (relation.source_document_id, relation.target_document_id)
             }
-            related_documents = {
-                document.id: document
-                for document in db.scalars(
-                    select(Document).where(Document.id.in_(related_ids))
-                )
-            } if related_ids else {}
+            related_documents = (
+                {
+                    document.id: document
+                    for document in db.scalars(select(Document).where(Document.id.in_(related_ids)))
+                }
+                if related_ids
+                else {}
+            )
+            amendments = amendment_rows(db, documents.values())
             contexts = {}
+            tags_by_doc: dict[uuid.UUID, list] = {}
+            for doc_id, tag in db.execute(
+                select(DocumentTag.document_id, Tag)
+                .join(Tag, DocumentTag.tag_id == Tag.id)
+                .where(DocumentTag.document_id.in_(document_ids))
+            ):
+                tags_by_doc.setdefault(doc_id, []).append(tag)
             for document in documents.values():
-                tags = list(
-                    db.scalars(
-                        select(Tag)
-                        .join(DocumentTag)
-                        .where(DocumentTag.document_id == document.id)
-                    )
-                )
+                tags = tags_by_doc.get(document.id, [])
                 category = categories.get(document.category_id)
                 doc_relations = [
                     relation
                     for relation in relations
-                    if document.id
-                    in {relation.source_document_id, relation.target_document_id}
+                    if document.id in {relation.source_document_id, relation.target_document_id}
                 ]
                 related_items = []
                 amendment_notice = None
@@ -385,7 +401,7 @@ class RetrievalService:
                         else relation.source_document_id
                     )
                     other = related_documents.get(other_id)
-                    if not other:
+                    if not other or other.status.value == "deleted":
                         continue
                     related_items.append(
                         {
@@ -396,9 +412,15 @@ class RetrievalService:
                         }
                     )
                     if relation.relation_type.value in {"amends", "corrects"}:
-                        amendment_notice = f"存在关联{relation.relation_type.value}文件：{other.title}"
+                        label = "修改单" if relation.relation_type.value == "amends" else "勘误"
+                        amendment_notice = f"请核对关联{label}文件《{other.title}》"
                 contexts[document.id] = {
                     "name": document.title,
+                    "amended_rows": (
+                        amendments.get(document.standard_no or standard_number(document.title), {})
+                        if document.document_role == DocumentRole.MAIN
+                        else {}
+                    ),
                     "lifecycle_status": document.lifecycle_status.value,
                     "document_role": document.document_role.value,
                     "standard_no": document.standard_no,
@@ -444,27 +466,32 @@ class RetrievalService:
             )
 
 
-def _table_payload(record: dict) -> dict:
-    """Structured cells for the front-end table renderer."""
-    html = record.get("table_html") or ""
-    rows = parse_html_table(html) if html else []
-    expanded = expand_rows(rows)
-    return {
-        "id": record.get("table_id") or "",
-        "caption": record.get("section_title"),
-        "header": record.get("table_header"),
-        "total_rows": len(expanded),
-        "row_count": len(expanded),
-        "column_count": max((len(row) for row in expanded), default=0),
-        "row_range": [
-            (record.get("page_offsets") or {}).get("row_start") or 1,
-            (record.get("page_offsets") or {}).get("row_end") or len(expanded),
-        ],
-        "rows": [
-            [
-                {"text": cell.text, "rowspan": cell.rowspan, "colspan": cell.colspan}
-                for cell in row
-            ]
-            for row in rows
-        ],
-    }
+_CLAUSE = re.compile(
+    r"(?m)^[ \t]*(?:[A-Z]\.)?\d+(?:\.\d+){1,5}(?=\s)|^第[一二三四五六七八九十百千零\d]+条"
+)
+
+
+def clause_context(text: str, parent: str | None, limit: int = 1200) -> str | None:
+    """Locate the hit inside its clause. Preserve a bounded window around late hits."""
+    if not parent or parent.strip() == text.strip():
+        return None
+    anchor = text.strip()
+    position = parent.find(anchor)
+    if position < 0:
+        anchor = anchor.split("\n\n")[-1].strip()
+        position = parent.find(anchor)
+    if position < 0:
+        return parent if len(parent) <= limit else None
+    starts = [m.start() for m in _CLAUSE.finditer(parent)]
+    left = max((i for i in starts if i <= position), default=0)
+    right = next((i for i in starts if i >= position + len(anchor)), len(parent))
+    if right - left > limit:
+        left = max(left, min(position - max(0, limit - len(anchor)) // 2, right - limit))
+        right = left + limit
+        # Do not turn a number cut at the edge into a different value.
+        while left < position and left > 0 and parent[left - 1].isdigit():
+            left += 1
+        while right < len(parent) and right > left and parent[right - 1] in "0123456789.":
+            right -= 1
+    result = parent[left:right].strip()
+    return result if result and result != text.strip() else None

@@ -17,7 +17,7 @@ export function tableToHtml(table: TableInfo): string {
     .map((row, rowIndex) => {
       const cells = row
         .map((cell) => {
-          const tag = rowIndex === 0 ? 'th' : 'td';
+          const tag = rowIndex < (table.header_rows ?? 1) ? 'th' : 'td';
           const spans =
             (cell.rowspan > 1 ? ` rowspan="${cell.rowspan}"` : '') +
             (cell.colspan > 1 ? ` colspan="${cell.colspan}"` : '');
@@ -39,13 +39,13 @@ export function tableToPlain(table: TableInfo): string {
   const lines = [
     ...(table.caption ? [table.caption] : []),
     ...table.rows.map((row) =>
-      row.map((cell) => cell.text.replace(/[\t\r\n]+/g, ' ')).join('\t'),
+      row.map((cell) => cell.text.replace(/\r?\n/g, /\d/.test(cell.text) ? ' / ' : ' ').replace(/\t/g, ' ')).join('\t'),
     ),
   ];
   return lines.join('\n');
 }
 
-async function legacyCopy(text: string): Promise<void> {
+function legacyCopy(text: string): void {
   const area = document.createElement('textarea');
   area.value = text;
   area.setAttribute('readonly', '');
@@ -62,7 +62,7 @@ async function legacyCopy(text: string): Promise<void> {
 }
 
 /** 非安全上下文（局域网 http）没有 Clipboard API，用选中富文本节点复制。 */
-async function legacyCopyRich(html: string): Promise<void> {
+function legacyCopyRich(html: string): void {
   const container = document.createElement('div');
   container.contentEditable = 'true';
   container.style.position = 'fixed';
@@ -92,7 +92,7 @@ export async function copyPlainText(text: string): Promise<void> {
   } catch {
     // 非安全上下文（局域网 http）会拒绝，走传统方式。
   }
-  await legacyCopy(text);
+  legacyCopy(text);
 }
 
 export async function copyRichTable(table: TableInfo): Promise<void> {
@@ -117,7 +117,7 @@ export async function copyRichTable(table: TableInfo): Promise<void> {
     // 权限被拒时继续尝试传统富文本复制。
   }
   try {
-    await legacyCopyRich(html);
+    legacyCopyRich(html);
     return;
   } catch {
     // 最后才退化为纯文本，保证复制按钮始终可用。
