@@ -3104,6 +3104,56 @@ body {
   margin-top: 0;
 }
 
+.evidence-index {
+  padding: 14px 18px;
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-surface-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.evidence-index dl {
+  margin: 8px 0 0;
+}
+
+.evidence-index dl > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 6px 0;
+}
+
+.evidence-index dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.evidence-index a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.evidence-index .supplement-query {
+  margin-top: 4px;
+  color: var(--color-text-muted);
+}
+
+.supplement-query summary {
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.search-results .result-row:target {
+  scroll-margin-top: 84px;
+  background: var(--color-primary-soft);
+}
+
 .result-list {
   gap: 0;
   margin: 0;

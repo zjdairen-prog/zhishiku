@@ -19,11 +19,20 @@ from occupational_health.services.extraction.table_html import (
 )
 from occupational_health.services.masking.service import mask_text
 from occupational_health.services.retrieval.table_matching import matched_rows
-from occupational_health.services.retrieval.terms import cas_numbers, standard_number
+from occupational_health.services.retrieval.terms import (
+    cas_numbers,
+    standard_number,
+    standard_parts,
+)
 
 
 def _edition(identifier: str) -> str:
-    return re.sub(r"\s+", "", re.sub(r"[‐‑‒–—−－]", "-", identifier)).upper()
+    # 主文只认同一分册、同一版次。修改单序号不是年份的一部分。
+    number = standard_number(identifier)
+    if not number:
+        return ""
+    base, year = standard_parts(number)
+    return f"{base}-{year}" if year else ""
 
 
 def amendment_rows(db, documents) -> dict[str, dict[str, str]]:
@@ -36,7 +45,8 @@ def amendment_rows(db, documents) -> dict[str, dict[str, str]]:
             and re.search(r"[-‐‑‒–—−－]\s*\d{4}$", number)
             and doc.document_role == DocumentRole.MAIN
         ):
-            standards.setdefault(_edition(number), set()).add(number)
+            if edition := _edition(number):
+                standards.setdefault(edition, set()).add(number)
     amendments: dict[str, dict[str, str]] = {}
     if not standards:
         return amendments
@@ -48,6 +58,7 @@ def amendment_rows(db, documents) -> dict[str, dict[str, str]]:
             Document.lifecycle_status == "current",
             Document.status == DocumentStatus.SEARCHABLE,
             Document.current_version_id == Chunk.version_id,
+            Document.active_pipeline_revision == Chunk.pipeline_revision,
             Chunk.index_visible.is_(True),
             Chunk.block_type == "table",
             Chunk.chunk_role != "child",
@@ -58,6 +69,8 @@ def amendment_rows(db, documents) -> dict[str, dict[str, str]]:
         identifiers = standards.get(_edition(number or standard_number(title) or ""))
         if not identifiers or not re.search(r"PC[-_ ]?(?:TWA|STEL)|\bMAC\b", table_text, re.I):
             continue
+        if number and re.search(r"第\s*\d+\s*号", number):
+            title = number
         for line in table_text.splitlines():
             if line.startswith("|"):
                 for cas in cas_numbers(line):

@@ -9,18 +9,23 @@ CAS = re.compile(
     re.IGNORECASE,
 )
 STANDARD = re.compile(
-    rf"(?<![A-Z])(?:GBZ?|WS|AQ|DL|HJ|MT|JGJ|YY|HG|JB|DB\d{{2}})(?:\s*/\s*T)?"
+    rf"(?<![A-Z])(?:GBZ?|WS|AQ|DL|HJ|KA|MT|JGJ|YY|HG|JB|DB\d{{2}})"
+    rf"(?:[ \t]*[/／_-]?[ \t]*T)?"
     rf"[ \t]*\d+(?:\.\d+)?(?:[ \t]*{_DASH}[ \t]*\d{{4}})?(?!\d)",
     re.I,
 )
 PC_TWA = re.compile(r"(?<![a-z])PC[-_ ]?TWA(?![a-z])", re.IGNORECASE)
 LIMIT = re.compile(
-    r"限值|容许浓度|接触浓度|最高容许|超限倍数|"
+    r"限值|(?:最高)?容许浓度|接触浓度|最高容许|超限倍数|"
     r"(?<![a-z])(?:PC[-_ ]?(?:TWA|STEL)|MAC|OELs?)(?![a-z])",
     re.I,
 )
 _DRAFTING = re.compile(r"起草单位|起草人|主要编制单位|主要编制人")
 _WHITESPACE = re.compile(r"\s+")
+_COLUMN_QUESTION = re.compile(
+    r"(?:应当|应|要|需|该|是|在|对应|查|看|对照|参照|核对|找|用|位于|选|取|指|表中)*"
+    r"哪(?:一|个|条|几)?(?:行|列|项|条|格|个值|张表|个表)(?:中|里|的值)?"
+)
 
 
 def extract_exact_terms(query: str) -> list[str]:
@@ -63,28 +68,56 @@ def standard_number(title: str) -> str | None:
     return value if value and len(value) <= 120 else None
 
 
+def standard_parts(value: str) -> tuple[str, str]:
+    """Normalize /T in filenames, preserving the part, edition and mandatory status."""
+    value = _WHITESPACE.sub("", value).upper()
+    value = re.sub(r"(?<!M)[/／_-]?T(?=\d)", "/T", value)
+    base, _, year = re.sub(_DASH, "-", value).partition("-")
+    return base, year
+
+
 def standard_matches(query: str, identifier: str | None) -> bool:
-    if not identifier:
+    number = standard_number(identifier or "")
+    if not number:
         return False
 
-    def parts(value):
-        base, _, year = re.sub(_DASH, "-", _WHITESPACE.sub("", value).upper()).partition("-")
-        return base, year
-
-    base, year = parts(identifier)
+    base, year = standard_parts(number)
     for match in STANDARD.finditer(query):
-        requested, edition = parts(match[0])
+        requested, edition = standard_parts(match[0])
         if requested == base and (not edition or edition == year):
             return True
     return False
 
 
+def clause_number(query: str) -> str:
+    """Only resolve dotted clauses in an explicit standard lookup, not decimal values."""
+    if not STANDARD.search(query):
+        return ""
+    match = re.search(
+        r"(?:^|\s|第)(\d+(?:\.\d+){1,4})(?=条|款|节|\s|$)(?!\s*(?:mg|mL|ppm|dB|%|℃))",
+        STANDARD.sub(" ", query),
+        re.I,
+    )
+    return match[1] if match else ""
+
+
 def limit_subject(query: str) -> str:
     if not LIMIT.search(query) or CAS.search(query):
         return ""
+    # A field locator can be longer than the analyte, e.g. “铅的 PC-TWA 应对照哪一行”.
+    query = _COLUMN_QUESTION.sub(" ", query)
     text = LIMIT.sub(" ", STANDARD.sub(" ", query))
+    # Keep the analyte after an exposure verb, even when the job title is longer.
+    # Do not split column names such as 短时间接触 or 职业接触.
     text = re.sub(
-        r"修改单|勘误|职业接触|工作场所|时间加权平均|短时间接触|请问|查询|是多少|多少|是什么|分别|现在|请查|的|为|和|及|[？?，,：:。]",
+        r"^.*?(?:(?<!职业)(?<!时间)接触(?:到)?|暴露于)(?:的)?(?=\s*[\u4e00-\u9fffA-Za-z])",
+        "",
+        text,
+    )
+    text = re.sub(
+        r"(?:第\s*[一二三四五六七八九十\d]+\s*号)?修改单|勘误|职业接触|工作场所|"
+        r"时间加权平均|短时间接触|请问|查询|是多少|多少|是什么|分别|现在|请查|的|为|和|及|"
+        r"表(?:中|里|内)|表$|[？?，,：:。]",
         " ",
         text,
     )

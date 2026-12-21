@@ -360,6 +360,7 @@ def build_server() -> FastMCP:
                 "pages": _page_label(item),
                 "kind": item.get("kind"),
                 "chunk_id": item.get("chunk_id"),
+                "evidence_queries": item.get("evidence_queries") or [],
                 "matched_chunk_id": item.get("matched_chunk_id"),
                 "version_number": item.get("version_number"),
                 "lifecycle_status": item.get("lifecycle_status"),
@@ -398,6 +399,9 @@ def build_server() -> FastMCP:
         return {
             "query": query,
             "mode": data.get("mode"),
+            "subqueries": data.get("subqueries") or [],
+            "supplemental_queries": data.get("supplemental_queries") or [],
+            "unmatched_queries": data.get("unmatched_queries") or [],
             "detail": detail_meta,
             "scenario": applied_scenario,
             "scenario_source": scenario_source,

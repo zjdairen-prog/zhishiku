@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { search, type SearchResult } from '../services/search';
+import { search, type SearchResult, type SupplementalQuery } from '../services/search';
 import { SearchFilters } from '../features/search/SearchFilters';
 import { SearchForm, type Mode } from '../features/search/SearchForm';
 import { SearchResults } from '../features/search/SearchResults';
@@ -20,6 +20,8 @@ export function SearchPage() {
   const [tagId, setTagId] = useState(initial?.tagId ?? '');
   const [blockType, setBlockType] = useState(initial?.blockType ?? '');
   const [results, setResults] = useState<SearchResult[]>([]);
+  const [subqueries, setSubqueries] = useState<string[]>([]);
+  const [supplements, setSupplements] = useState<SupplementalQuery[]>([]);
   const [degraded, setDegraded] = useState(false);
   const [tookMs, setTookMs] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -38,6 +40,8 @@ export function SearchPage() {
       };
       const response = await search({ query, mode, top_k: 5, filters });
       setResults(response.data.items);
+      setSubqueries(response.data.subqueries ?? []);
+      setSupplements(response.data.supplemental_queries ?? []);
       setDegraded(response.data.degraded);
       setTookMs(response.data.took_ms);
     } catch (caught) {
@@ -99,10 +103,16 @@ export function SearchPage() {
           span={12}
           eyebrow="RESULTS / 03"
           title="检索结果"
-          description="结果按融合得分排序；命中表格时按整表展示并高亮命中行。"
+          description="综合问题按分项汇总候选依据，表格高亮相关行。引用前请核对原文和适用范围。"
           actions={results.length > 0 ? <span className="chart-note">{results.length} 条命中</span> : undefined}
         >
-          <SearchResults results={results} degraded={degraded} tookMs={tookMs} />
+          <SearchResults
+            results={results}
+            subqueries={subqueries}
+            supplements={supplements}
+            degraded={degraded}
+            tookMs={tookMs}
+          />
         </Card>
       </CardGrid>
     </main>

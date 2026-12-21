@@ -16,11 +16,25 @@ from occupational_health.db.models.taxonomy import (
     Tag,
 )
 from occupational_health.db.session import SessionLocal
-from occupational_health.domain.enums import DocumentRole
+from occupational_health.domain.enums import DocumentRole, RetrievalMode
 from occupational_health.services.extraction.cleaning import correct_ocr_text
+from occupational_health.services.retrieval.aggregation import combine, distinct_passages
+from occupational_health.services.retrieval.engineering import engineering_task
 from occupational_health.services.retrieval.fusion import reciprocal_rank_fusion
 from occupational_health.services.retrieval.highlights import find_highlights
-from occupational_health.services.retrieval.keyword import numeric_unit_match
+from occupational_health.services.retrieval.keyword import (
+    document_covers,
+    formula_leads,
+    numeric_unit_match,
+)
+from occupational_health.services.retrieval.planning import subqueries
+from occupational_health.services.retrieval.ranking import (
+    QueryProfile,
+    catalog_identity,
+    compact,
+    diversify,
+)
+from occupational_health.services.retrieval.support import alternate
 from occupational_health.services.retrieval.table_evidence import (
     amendment_rows,
     flag_unversioned_limits,
@@ -30,10 +44,10 @@ from occupational_health.services.retrieval.table_evidence import (
 )
 from occupational_health.services.retrieval.terms import (
     CAS,
+    STANDARD,
     cas_numbers,
     evidence_weight,
     extract_exact_terms,
-    standard_matches,
     standard_number,
 )
 from occupational_health.services.retrieval.validation import validate_query
@@ -59,8 +73,6 @@ class RetrievalService:
         filters: dict,
         include_raw: bool,
     ) -> dict:
-        from occupational_health.domain.enums import RetrievalMode
-
         query, resolved_mode, top_k = validate_query(
             query,
             self.settings.max_query_characters,
@@ -72,6 +84,116 @@ class RetrievalService:
         query = correct_ocr_text(query) or query
         started = time.perf_counter()
         qdrant_filter = self._build_filter(filters)
+        plan = [] if len(filters.get("document_ids") or []) == 1 else subqueries(query, top_k)
+        original, degraded = self._search_one(
+            query, resolved_mode, top_k, filters, include_raw, qdrant_filter
+        )
+        if {"semantic", "keyword"}.issubset(degraded):
+            from occupational_health.core.errors import ApiError
+
+            raise ApiError(503, "INDEX_UNAVAILABLE", "检索服务暂时不可用，请稍后重试")
+        # Don't multiply retries for an unavailable index. Keep the same scope,
+        # visibility checks and masking permissions for every surviving branch.
+        branch_mode = resolved_mode
+        if degraded:
+            if resolved_mode != RetrievalMode.HYBRID:
+                plan = []
+            else:
+                branch_mode = (
+                    RetrievalMode.KEYWORD if "semantic" in degraded else RetrievalMode.SEMANTIC
+                )
+        branches = []
+        for focus in plan:
+            hits, failures = self._search_one(
+                focus, branch_mode, top_k, filters, include_raw, qdrant_filter
+            )
+            degraded.extend(failures)
+            branches.append((focus, hits))
+        # Reuse the initial result for a single engineering question. Only a
+        # missing passage should incur the cost of a second retrieval.
+        if (
+            not plan
+            and not degraded
+            and top_k >= 2
+            and not filters.get("document_ids")
+            and not STANDARD.search(query)
+            and not CAS.search(query)
+            and (task := engineering_task(query))
+        ):
+            plan = [task.focus]
+            branches = [(task.focus, original)]
+        attempts = []
+        searched = {query, *plan}
+
+        def recover(focus: str) -> list[dict]:
+            # An outage is not evidence of missing content. Avoid retry storms.
+            if degraded or len(attempts) >= 2:
+                return []
+            rewrite = alternate(focus)
+            if rewrite in searched or len(rewrite) > self.settings.max_query_characters:
+                return []
+            searched.add(rewrite)
+            attempts.append({"focus": focus, "query": rewrite})
+            hits, failures = self._search_one(
+                rewrite, branch_mode, top_k, filters, include_raw, qdrant_filter
+            )
+            degraded.extend(failures)
+            return hits
+
+        items = combine(original, branches, top_k, recover) if branches else original
+        covered = {q for item in items for q in item.get("evidence_queries", [])}
+        degraded = list(dict.fromkeys(degraded))
+        flag_unversioned_limits(items)
+        for item in items:
+            terms = []
+            for phrase in item.get("evidence_queries") or [query]:
+                terms.extend(
+                    extract_exact_terms(phrase) or [t for t in phrase.split() if len(t) >= 2][:8]
+                )
+            item["highlights"] = find_highlights(item["text"], terms)
+        took_ms = round((time.perf_counter() - started) * 1000)
+        self._audit(
+            principal,
+            query,
+            resolved_mode,
+            filters,
+            top_k,
+            len(items),
+            took_ms,
+            degraded,
+        )
+        suggestions = []
+        if not items:
+            suggestions = ["change_keywords", "relax_filters", "switch_mode"]
+        ranking = f"RRF(k={self.settings.rrf_k}), standard and passage reranking"
+        if len(plan) == 1:
+            ranking += ", engineering clause verification"
+        elif plan:
+            ranking += ", interleaved subqueries"
+        return {
+            "items": items,
+            "subqueries": plan,
+            "supplemental_queries": [dict(a, matched=a["focus"] in covered) for a in attempts],
+            "unmatched_queries": [focus for focus in plan if focus not in covered],
+            "total": len(items),
+            "took_ms": took_ms,
+            "mode": resolved_mode.value,
+            "ranking": ranking,
+            "degraded": bool(degraded),
+            "degraded_sources": degraded,
+            "suggestions": suggestions,
+        }
+
+    def _search_one(
+        self,
+        query: str,
+        resolved_mode: RetrievalMode,
+        top_k: int,
+        filters: dict,
+        include_raw: bool,
+        qdrant_filter: models.Filter | None,
+    ) -> tuple[list[dict], list[str]]:
+        profile = QueryProfile(query)
         # 显式过滤后候选池可以减半；自动场景只加权，不缩小范围。
         has_scope = bool(filters.get("category_ids") or filters.get("tag_ids"))
         recall_multiplier = 10 if has_scope else 20
@@ -120,12 +242,26 @@ class RetrievalService:
             )
 
         fused, semantic_ranked, keyword_ranked, degraded = retrieve_with(qdrant_filter)
-        if len(degraded) >= 2 and {"semantic", "keyword"}.issubset(set(degraded)):
-            from occupational_health.core.errors import ApiError
-
-            raise ApiError(503, "INDEX_UNAVAILABLE", "检索服务暂时不可用，请稍后重试")
         chunk_ids = [uuid.UUID(chunk_id) for chunk_id, _ in fused]
         visible = visible_chunks(chunk_ids)
+        leads = {}
+        if profile.formula and visible and keyword_ranked:
+            # The equation itself may contain no words. Look at the sentence directly
+            # before each formula in the already recalled, in-scope documents.
+            leads = formula_leads(
+                {item["document_id"] for item in visible.values()}, qdrant_filter, include_raw
+            )
+            extra = [
+                key
+                for key, lead in leads.items()
+                if uuid.UUID(key) not in visible and profile.relevant_lead(lead)
+            ][:recall_limit]
+            if extra:
+                visible.update(visible_chunks([uuid.UUID(key) for key in extra]))
+                keyword_ranked.extend(extra)
+                fused = reciprocal_rank_fusion(
+                    [semantic_ranked, keyword_ranked], self.settings.rrf_k
+                )
         parent_ids = [
             uuid.UUID(record["parent_chunk_id"])
             for record in visible.values()
@@ -135,9 +271,7 @@ class RetrievalService:
         contexts = self._contexts(
             {item["document_id"] for item in [*visible.values(), *parents.values()]}
         )
-        terms = (
-            extract_exact_terms(query) or [token for token in query.split() if len(token) >= 2][:8]
-        )
+        document_weights = {key: profile.document_weight(ctx) for key, ctx in contexts.items()}
         best: dict[uuid.UUID, tuple[float, dict, dict, dict]] = {}
         scenario_ids = {str(value) for value in filters.get("scenario_ids") or []}
         required_cas = set(cas_numbers(query)) if CAS.fullmatch(query) else set()
@@ -200,13 +334,11 @@ class RetrievalService:
             }
             category = common.get("category") or {}
             boost = 1.1 if scenario_ids and str(category.get("id")) in scenario_ids else 1.0
-            if standard_matches(query, common["standard_no"]):
-                boost *= 3.0
+            boost *= document_weights.get(record["document_id"], 1.0)
             if common.get("document_role") in {"amendment", "corrigendum", "supplement"}:
                 boost *= 1.8 if record["block_type"] == "table" else 1.05
-            if (
-                ("修改单" in query and common["document_role"] == "amendment")
-                or ("勘误" in query and common["document_role"] == "corrigendum")
+            if ("修改单" in query and common["document_role"] == "amendment") or (
+                "勘误" in query and common["document_role"] == "corrigendum"
             ):
                 boost *= 2
             if common.get("lifecycle_status") in {"replaced", "abolished", "superseded"}:
@@ -214,22 +346,37 @@ class RetrievalService:
             # 对命中的子块评分后再按父块去重，保留真正命中的行区间。
             is_table = record["block_type"] == "table"
             evidence = display["raw_text" if include_raw else "text"]
-            if (
-                record["block_type"] == "formula"
-                and re.search(r"公式|怎么算|如何计算|怎么计算|计算方法|计算式", query)
-                and ("式中" in evidence or "其中" in evidence)
-            ):
-                boost *= 1.5
             if numeric_unit_match(query, evidence) is False:
                 continue
             if required_cas and not required_cas.intersection(cas_numbers(evidence)):
                 continue
-            rank_score = _score * boost * evidence_weight(query, evidence, is_table, self.settings)
+            lead = leads.get(chunk_id, "")
+            if lead and record["block_type"] == "formula" and lead not in context_text:
+                # Keep the original equation in text, and make its label available to readers.
+                common["clause_context"] = f"{lead}\n\n{common['clause_context'] or text}"[:1200]
+            boost *= profile.passage_weight(
+                evidence,
+                record["block_type"],
+                lead,
+                correction=common["document_role"] in {"amendment", "corrigendum"}
+                and common["lifecycle_status"] == "current",
+            )
+            # Compare the formula caption, whether attached to the equation or
+            # stored separately. Explanatory definitions need not be present.
+            score_text = evidence
+            if lead and profile.formula and record["block_type"] == "formula":
+                score_text = compact(lead) + "\n" + evidence
+            rank_score = (
+                _score * boost * evidence_weight(profile.body, score_text, is_table, self.settings)
+            )
             if target_id not in best or rank_score > best[target_id][0]:
                 best[target_id] = (rank_score, common, record, display)
 
         items = []
-        for _, item, record, display in sorted(best.values(), key=lambda entry: -entry[0])[:top_k]:
+        ranked = sorted(best.values(), key=lambda entry: -entry[0])
+        if top_k > 2 and not profile.identified and not filters.get("document_ids"):
+            ranked = diversify(ranked)
+        for _, item, record, display in distinct_passages(ranked)[:top_k]:
             item["kind"] = "chunk"
             if record["block_type"] == "table":
                 table = _table_payload(
@@ -246,33 +393,7 @@ class RetrievalService:
                     if table.get("row_amendments"):
                         item["amendment_notice"] = "表内有修改单或勘误涉及的条目，请核对标注行。"
             items.append(item)
-        flag_unversioned_limits(items)
-        for item in items:
-            item["highlights"] = find_highlights(item["text"], terms)
-        took_ms = round((time.perf_counter() - started) * 1000)
-        self._audit(
-            principal,
-            query,
-            resolved_mode,
-            filters,
-            top_k,
-            len(items),
-            took_ms,
-            degraded,
-        )
-        suggestions = []
-        if not items:
-            suggestions = ["change_keywords", "relax_filters", "switch_mode"]
-        return {
-            "items": items,
-            "total": len(items),
-            "took_ms": took_ms,
-            "mode": resolved_mode.value,
-            "ranking": f"RRF(k={self.settings.rrf_k}), equal weights",
-            "degraded": bool(degraded),
-            "degraded_sources": degraded,
-            "suggestions": suggestions,
-        }
+        return items, degraded
 
     def _build_filter(self, filters: dict) -> models.Filter | None:
         must: list[models.Condition] = [
@@ -376,6 +497,7 @@ class RetrievalService:
                 else {}
             )
             amendments = amendment_rows(db, documents.values())
+            covers = document_covers(db, document_ids)
             contexts = {}
             tags_by_doc: dict[uuid.UUID, list] = {}
             for doc_id, tag in db.execute(
@@ -413,9 +535,18 @@ class RetrievalService:
                     )
                     if relation.relation_type.value in {"amends", "corrects"}:
                         label = "修改单" if relation.relation_type.value == "amends" else "勘误"
-                        amendment_notice = f"请核对关联{label}文件《{other.title}》"
+                        if other.document_role == DocumentRole.MAIN:
+                            label = "主标准"
+                        note = f"请核对关联{label}《{other.title}》"
+                        amendment_notice = (
+                            f"{amendment_notice}。{note}" if amendment_notice else note
+                        )
+                identifier, search_title = catalog_identity(
+                    document.standard_no, document.title, covers.get(document.id) or ""
+                )
                 contexts[document.id] = {
                     "name": document.title,
+                    "search_title": search_title,
                     "amended_rows": (
                         amendments.get(document.standard_no or standard_number(document.title), {})
                         if document.document_role == DocumentRole.MAIN
@@ -423,7 +554,7 @@ class RetrievalService:
                     ),
                     "lifecycle_status": document.lifecycle_status.value,
                     "document_role": document.document_role.value,
-                    "standard_no": document.standard_no,
+                    "standard_no": identifier,
                     "related_documents": related_items,
                     "amendment_notice": amendment_notice,
                     "category": (

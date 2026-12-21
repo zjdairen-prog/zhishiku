@@ -21,6 +21,7 @@ export interface TableInfo {
   rows: TableCell[][];
 }
 export interface SearchResult {
+  evidence_queries?: string[];
   chunk_id: string; parent_chunk_id?: string | null; matched_chunk_id?: string | null;
   text: string; parent_text?: string | null; clause_context?: string | null;
   document_id: string; document_name: string; version_number: number;
@@ -33,7 +34,15 @@ export interface SearchResult {
   kind: 'chunk' | 'table';
   table: TableInfo | null;
 }
+export interface SupplementalQuery {
+  focus: string;
+  query: string;
+  matched: boolean;
+}
 export interface SearchData {
+  subqueries?: string[];
+  supplemental_queries?: SupplementalQuery[];
+  unmatched_queries?: string[];
   items: SearchResult[]; total: number; took_ms: number; mode: string; ranking: string;
   degraded: boolean; degraded_sources: string[]; suggestions: string[];
 }

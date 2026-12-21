@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SearchResult, TableInfo } from '../../services/search';
+import type { SearchResult, SupplementalQuery, TableInfo } from '../../services/search';
 import { copyPlainText, copyRichTable } from './clipboard';
 import { SourceLink } from './SourceLink';
 import { EmptyState } from '../../components/ui';
@@ -140,14 +140,70 @@ function TableResult({ table, onExpand }: { table: TableInfo; onExpand: () => vo
   );
 }
 
-export function SearchResults({ results, degraded, tookMs }: { results: SearchResult[]; degraded: boolean; tookMs: number }) {
+function EvidenceIndex({ queries, results, supplements }: {
+  queries: string[];
+  results: SearchResult[];
+  supplements: SupplementalQuery[];
+}) {
+  if (!queries.length || (queries.length === 1 && !supplements.length)) return null;
+  return (
+    <nav className="evidence-index" aria-label="分项检索">
+      <strong>{queries.length === 1 ? '自动补查 · 候选依据' : '分项检索 · 候选依据'}</strong>
+      <dl>
+        {queries.map((query) => {
+          const sources = results.filter((hit) => hit.evidence_queries?.includes(query));
+          const attempt = supplements.find((entry) => entry.focus === query);
+          return (
+            <div key={query}>
+              <dt>
+                {query}
+                {attempt && (
+                  <details className="supplement-query">
+                    <summary>{attempt.matched ? '自动补查已找到候选依据' : '自动补查后仍缺依据'}</summary>
+                    <span>{attempt.query}</span>
+                  </details>
+                )}
+              </dt>
+              <dd>
+                {sources.length === 0 && <span>本次未列出对应片段</span>}
+                {sources.map((hit) => (
+                  <a key={hit.chunk_id} href={`#hit-${hit.chunk_id}`}>
+                    {hit.standard_no || hit.document_name}
+                    {hit.document_role === 'amendment' && !hit.standard_no?.includes('修改单') && '（修改单）'}
+                    {' · 第 '}{hit.page_start}{hit.page_start !== hit.page_end && `–${hit.page_end}`} 页
+                  </a>
+                ))}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </nav>
+  );
+}
+
+interface SearchResultsProps {
+  results: SearchResult[];
+  subqueries?: string[];
+  supplements?: SupplementalQuery[];
+  degraded: boolean;
+  tookMs: number;
+}
+
+export function SearchResults({
+  results, subqueries = [], supplements = [], degraded, tookMs,
+}: SearchResultsProps) {
   const [preview, setPreview] = useState<PreviewState | null>(null);
 
+  const evidence = <EvidenceIndex queries={subqueries} results={results} supplements={supplements} />;
   if (results.length === 0) {
     return (
-      <EmptyState title="还没有检索结果">
-        输入关键词并点击检索；可尝试更换词语、放宽过滤条件或切换检索模式。
-      </EmptyState>
+      <>
+        {evidence}
+        <EmptyState title="还没有检索结果">
+          可尝试更换词语、调整过滤条件或切换检索模式。
+        </EmptyState>
+      </>
     );
   }
   return (
@@ -156,9 +212,10 @@ export function SearchResults({ results, degraded, tookMs }: { results: SearchRe
       <p className="hint" role="status">
         共 {results.length} 条，耗时 {tookMs} ms
       </p>
+      {evidence}
       <ol className="result-list">
         {results.map((result, index) => (
-          <li key={result.chunk_id} className="result-row">
+          <li key={result.chunk_id} id={`hit-${result.chunk_id}`} tabIndex={-1} className="result-row">
             <span className="result-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
             <div className="result-main">
               <h3>

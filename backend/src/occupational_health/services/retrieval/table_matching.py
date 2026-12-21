@@ -45,12 +45,27 @@ def _query_terms(query: str) -> list[str]:
     return terms
 
 
+_WORK_AREA = re.compile(r"([\u4e00-\u9fff]{2,12}?)(?:车间|岗位|工段|工序|值班员|操作工|巡检员)")
+_JOB = re.compile(r"值班员|操作工|巡检员|作业人员|岗位|工人")
+
+
+def _work_terms(query: str) -> set[str]:
+    """Retain the local process name even when the plant name precedes it."""
+    return {
+        name[-n:]
+        for name in _WORK_AREA.findall(query)
+        for n in range(2, min(len(name), 8) + 1)
+        if name[-n:] not in {"作业", "工作", "企业", "人员", "车间", "本厂", "有关"}
+    }
+
+
 def matched_rows(table: dict, query: str, expanded: list, depth: int) -> list[int]:
     numbers = set(cas_numbers(query))
     subject = limit_subject(query)
     terms = [term for term in _query_terms(query) if not LIMIT.fullmatch(term)]
     if subject and subject not in terms:
         terms.insert(0, subject)
+    workplaces = _work_terms(query) if not (subject or numbers) else set()
     matches = []
     window = table.get("matched_row_range")
     for index in range(depth, len(expanded)):
@@ -76,6 +91,12 @@ def matched_rows(table: dict, query: str, expanded: list, depth: int) -> list[in
             for cell in cells:
                 if 2 <= len(cell) <= 30 and re.search(r"[\u4e00-\u9fff]", cell) and cell in query:
                     score = max(score, 30 + min(10, len(cell)))
+            # Match a process inside a long job description. Part of a room
+            # name in a ventilation list is weaker than an actual job cell.
+            for term in workplaces:
+                for cell in cells:
+                    if term in cell:
+                        score = max(score, 22 + 3 * len(term) + (10 if _JOB.search(cell) else 0))
         in_window = bool(window and window[0] <= index <= window[1])
         if score:
             matches.append((score, in_window, -index))

@@ -27,6 +27,7 @@ class SearchRequest(BaseModel):
 
 class SearchResult(BaseModel):
     chunk_id: str
+    evidence_queries: list[str] = Field(default_factory=list)
     parent_chunk_id: str | None = None
     matched_chunk_id: str | None = None
     text: str
@@ -52,8 +53,17 @@ class SearchResult(BaseModel):
     table: dict | None = None
 
 
+class SupplementalQuery(BaseModel):
+    focus: str
+    query: str
+    matched: bool
+
+
 class SearchData(BaseModel):
     items: list[SearchResult]
+    subqueries: list[str] = Field(default_factory=list)
+    supplemental_queries: list[SupplementalQuery] = Field(default_factory=list)
+    unmatched_queries: list[str] = Field(default_factory=list)
     total: int
     took_ms: int
     mode: str
