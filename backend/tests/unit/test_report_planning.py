@@ -31,7 +31,7 @@ def test_reuse_before_scope_decision_and_separate_dust_check():
     assert "打磨" in rows["dust_identification"]["trigger"]
     assert "共用系统边界与负荷" in reuse["missing_facts"]
     assert "设计控制风速及单位" in rows["spray_ventilation"]["missing_facts"]
-    assert not rows["spray_ventilation"]["standards"]  # 手动操作尚未确认
+    assert rows["spray_ventilation"]["standards"] == ["WS 704"]  # 未确认手动时先查行业通用要求
     assert not any("subject" in row for row in rows.values())
 
 

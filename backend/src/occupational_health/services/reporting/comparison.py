@@ -5,7 +5,7 @@ import unicodedata
 from decimal import Decimal
 
 from occupational_health.services.reporting.planning import _CHEMICAL_NAME
-from occupational_health.services.reporting.verified import CHECKED_ON
+from occupational_health.services.reporting.verified import FOCUSED_ON
 
 _NUMBER = r"(?:0|[1-9]\d{0,4})(?:\.\d{1,4})?"
 _REPORT = (
@@ -76,7 +76,7 @@ def compute(
     if (
         not ref
         or len(record) > 450
-        or as_of > CHECKED_ON
+        or as_of > FOCUSED_ON
         or re.search(_STOP, record)
         or not re.search("正常生产|正常运行|正常工况", record)
         or len(re.findall("岗", record)) != 1

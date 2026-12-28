@@ -14,6 +14,7 @@ from occupational_health.services.reporting.planning import (
     _CHEMICALS,
     _INDUSTRY,
     _PROCESS,
+    ETHANOL_ALIAS,
 )
 
 _KINDS = {
@@ -266,6 +267,8 @@ def _extract_record(quote: str, kind: str) -> dict:
 
     def add(key, value):
         value = value.strip()
+        if key == "hazard" and re.fullmatch(r"ethanol|etoh|ethyl\s+alcohol", value, re.I):
+            value = "乙醇"
         if value and value not in fields.setdefault(key, []):
             fields[key].append(value)
 
@@ -355,6 +358,14 @@ def _extract_record(quote: str, kind: str) -> dict:
                 add("content", pct[0])
         if not key and not absent:
             _numbers(part, kind, add, warnings)
+    if kind == "sds" and not fields.get("absent_hazard") and not _LIMIT.search(quote):
+        if "64-17-5" in fields.get("cas", []):
+            if fields.get("hazard") and "乙醇" not in fields["hazard"]:
+                warnings.append("CAS 64-17-5 与物质名称有差异，回查 SDS 原文后再关联")
+            else:
+                add("hazard", "乙醇")
+        elif not fields.get("hazard") and re.search(ETHANOL_ALIAS, quote, re.I):
+            warnings.append("酒精或英文别名仅作查询线索，请核对产品身份、CAS 号和变性剂")
     if len(fields.get("job", [])) > 1:
         warnings.append(_MULTI)
     if len(fields.get("cas", [])) > 1 or ("cas" in fields and len(fields.get("hazard", [])) > 1):

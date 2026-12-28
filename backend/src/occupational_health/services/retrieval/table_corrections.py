@@ -7,21 +7,19 @@ actual HTML. Keep the local transcription file with the private object store.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from functools import lru_cache
 from pathlib import Path
 
 from occupational_health.core.config import get_settings
 from occupational_health.services.extraction.table_html import TableCell, expand_rows
-
-
-@lru_cache(maxsize=1)
-def _expected() -> dict[str, str]:
-    # Keep the list of reviewed table IDs with the application, separate from
-    # the private transcriptions. A partial data restore must not silently undo a review.
-    path = Path(__file__).with_name("reviewed_table_checksums.json")
-    return json.loads(path.read_text(encoding="utf-8"))
+from occupational_health.services.retrieval.table_updates import (
+    checked_record,
+    manifest,
+)
+from occupational_health.services.retrieval.table_updates import (
+    expected as _expected,
+)
 
 
 def _digest(value: bytes) -> str:
@@ -95,22 +93,14 @@ def table_key(record: dict) -> str:
 
 @lru_cache(maxsize=2)
 def _manifest(content: bytes) -> dict:
-    doc = json.loads(content.decode("utf-8"))
-    if doc["format"] != 1 or not isinstance(doc["tables"], dict):
-        raise ValueError("未知校对记录格式")
-    return doc["tables"]
+    return manifest(content)["tables"]
 
 
 def _entry(path: Path, key: str, expected: str | None) -> dict | None:
     record = _manifest(path.read_bytes()).get(key)
     if record is None:
         return None
-    data = json.dumps(record["data"], ensure_ascii=False, sort_keys=True).encode()
-    if _digest(key.encode() + data) != record["checksum"] or (
-        expected and expected != record["checksum"]
-    ):
-        raise ValueError("校对记录校验失败")
-    return _decode(record["data"])
+    return _decode(checked_record(key, record, expected)["data"])
 
 
 def correction(record: dict, *, root: Path | None = None) -> tuple[dict | None, str]:

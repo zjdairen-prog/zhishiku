@@ -233,6 +233,9 @@ def add_requirements(p: _Plan, names: dict[str, str], chemical_ids: dict[str, st
                 matched_industry = True
             for ref in refs:
                 need = ""
+                if ref == 345 and p.find(r"石棉纺织|石棉等矿棉|矿棉纺织"):
+                    p.missing.append("石棉等矿棉纺织不在 WS 717 范围，应核实专用防护依据")
+                    continue
                 if ref in (345, 337, 334) and not (
                     "chemical_identity" in existing
                     or "dust_control" in existing
@@ -247,6 +250,22 @@ def add_requirements(p: _Plan, names: dict[str, str], chemical_ids: dict[str, st
                     check(ref, lead, need=need)
     if matched_industry:
         p.missing = [s for s in p.missing if not s.startswith("所属行业")]
+    # This industry-wide clause does not require a manual booth. Keep the
+    # separate WS 704 checklist item for the remaining engineering requirements.
+    if furniture and "spray_ventilation" in existing:
+        spray = existing["spray_ventilation"]
+        for row in p.items:
+            if row.get("requirement") == "WS 704-2010":
+                row["spray_applicable"] = True
+        if not spray["standards"]:
+            spray["standards"] = ["WS 704"]
+            spray["lookup_standards"] = ["WS 704"]
+            spray["query"] = (
+                "家具制造业 7.13 喷漆或喷涂作业 独立的密闭喷漆间 操作人员工作位置处的风速"
+            )
+        spray["position_check"] = (
+            "按作业位置核对风速、气流组织、密闭与净化，不用控制面均值代替人员位置测值"
+        )
     if "spray_ventilation" in existing and furniture and p.find(r"(?:手工|人工|手动)喷涂"):
         check(
             355,
@@ -263,7 +282,7 @@ def add_requirements(p: _Plan, names: dict[str, str], chemical_ids: dict[str, st
             dust,
             kind="grading",
             need=""
-            if p.find("尘种已核实|粉尘成分|煤尘|矽尘|木粉尘")
+            if p.find("接触(?:生产性)?(?:煤尘|矽尘|木粉尘)|尘种已核实") and not p.proposed
             else "先核实是否接触生产性粉尘及尘种",
         )
         check(31, dust, kind="method")
@@ -291,8 +310,13 @@ def add_requirements(p: _Plan, names: dict[str, str], chemical_ids: dict[str, st
                 360,
                 existing["chemical_identity"]["trigger"],
                 need=""
-                if p.find("有机溶剂|稀释剂|溶剂型|清洗剂")
-                else "确认物质用途和有机溶剂作业条件",
+                if p.find(r"(?:用人单位|本单位|全厂)仅存在有机溶剂作业场所")
+                and not p.find(r"粉尘|烟尘|其他有害气体|矽尘|木尘|电焊|打磨|还有其他")
+                and not p.find(r"是否仅|待核实|可能仅|尚未确认|拟仅")
+                else (
+                    "核实单位是否仅存在有机溶剂作业场所，排查其他有害气体和粉尘等，"
+                    "核对溶剂用途及质量占比"
+                ),
             )
     for pattern, part in _METHODS.items():
         check(part, p.find(pattern), kind="method")

@@ -10,9 +10,24 @@ SOURCES = json.loads(Path(__file__).with_name("verified_sources.json").read_text
 ADDED = json.loads(Path(__file__).with_name("added_sources.json").read_text(encoding="utf-8"))
 SOURCES.update(ADDED)
 CHECKED_ON = "2026-12-25"
+# Only the editions rechecked for the focused source review get the later date.
+FOCUSED_ON = "2026-12-28"
 CHEMICAL = "GBZ 2.1-2019"
 AMENDMENTS = {digest: item for digest, item in SOURCES.items() if item.get("changes")}
 MAIN = next(digest for digest, item in SOURCES.items() if item["no"] == CHEMICAL)
+FOCUSED = {MAIN, *AMENDMENTS} | {
+    key
+    for key, entry in SOURCES.items()
+    if entry["no"]
+    in {
+        "WS 704-2010",
+        "WS/T 758-2016",
+        "WS/T 747-2015",
+        "WS/T 748-2015",
+        "WS/T 749-2015",
+        "WS 717-2015",
+    }
+}
 
 
 def change_rows(basis: str, *, subject: str = "", digest: str = "") -> list[dict]:
@@ -76,7 +91,8 @@ def reviewed_version(record: dict, basis: date | None, reasons: list[str], exclu
         value = record.get(field)
         if value and str(value)[:10] != expected:
             reasons.append("目录日期与核实记录不一致，须复核")
-    if day > CHECKED_ON:
+    checked = FOCUSED_ON if digest in FOCUSED else CHECKED_ON
+    if day > checked:
         reasons.append("评价基准日晚于版本核查日，请补查后续公告")
     if day and start and day < start:
         reasons.append("评价基准日尚未实施")
@@ -103,7 +119,7 @@ def reviewed_version(record: dict, basis: date | None, reasons: list[str], exclu
         "standard_no": entry["no"],
         "printed_no": entry["printed"],
         "date_source": "verified_source",
-        "verified_on": CHECKED_ON,
+        "verified_on": checked,
         "effective_date": start,
         "applicable_from": transfer if entry["status"] == "verified" else "",
         "applicable_until_exclusive": end,

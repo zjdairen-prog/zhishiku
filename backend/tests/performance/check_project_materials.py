@@ -157,6 +157,13 @@ def check(n, payload, post, chunks, old=None):
     for k, it in items.items():
         ev = it["evidence"]
         sources = ev["sources"]
+        if ev.get("verification") == "checked_row":
+            assert ev["checked_limit"]["reopened"] and ev["state"] == "candidate"
+            if k == "benzene_limit":
+                assert sources[1]["locator"] == "4.1" and sources[1]["reopened"]
+        if ev.get("verification") == "control_only":
+            assert ev["numeric_match"] is False and ev["state"] == "review"
+            assert it["assessment"]["state"] == "control_only" and sources[0]["locator"] == "6.3.4"
         if sources:
             first = sources[0]
             orig = chunks.get_chunk(UUID(first["chunk_id"]), payload["as_of"])
@@ -176,9 +183,24 @@ def check(n, payload, post, chunks, old=None):
                 topic=it["topic"],
                 timing=it["timing"],
                 state=ev["state"],
+                verification=ev.get("verification"),
+                numeric_match=ev.get("numeric_match"),
                 issues=ev["issues"],
                 sources=[
-                    {key: s[key] for key in ("standard_no", "pages", "chunk_id", "document")}
+                    {
+                        key: s[key]
+                        for key in (
+                            "standard_no",
+                            "pages",
+                            "chunk_id",
+                            "document",
+                            "locator",
+                            "pdf_page",
+                            "reopened",
+                            "role",
+                        )
+                        if key in s
+                    }
                     for s in sources
                 ],
                 assessment=it["assessment"],

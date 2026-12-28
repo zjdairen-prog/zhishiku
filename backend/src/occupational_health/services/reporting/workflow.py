@@ -8,9 +8,21 @@ from occupational_health.api.schemas.evaluation import PrepareRequest, Project
 from occupational_health.core.errors import ApiError
 from occupational_health.services.extraction.table_html import TableCell, expand_rows
 from occupational_health.services.reporting.assessment import assessment
+from occupational_health.services.reporting.checked_limits import AIR, RECHECK, check_limit
+from occupational_health.services.reporting.checked_sections import (
+    ETHANOL,
+    ETHANOL_NOTE,
+    SCOPES,
+    VENT,
+    section_hit,
+)
 from occupational_health.services.reporting.comparison import compute
 from occupational_health.services.reporting.locators import evidence_clause
-from occupational_health.services.reporting.planning import _chemical_pattern, build_plan
+from occupational_health.services.reporting.planning import (
+    ETHANOL_ALIAS,
+    _chemical_pattern,
+    build_plan,
+)
 from occupational_health.services.reporting.project_analysis import (
     attach_jobs,
     job_analysis,
@@ -22,6 +34,7 @@ from occupational_health.services.reporting.requirements import bind
 from occupational_health.services.retrieval.terms import STANDARD, standard_matches
 
 WRITING_RULES = [
+    "checked_row 仅核实表行，control_only 仅为控制依据，conditional_scope 要补适用条件。",
     "核对 standard_checks 的版次和 standard_gaps 的缺口。不得引用目录或制定中项目代替原文。",
     "先确认专项标准的行业、产品和报告阶段。适用条件未明时仅保留查证线索，不能直接套用。",
     "起草前先核对报告类型、行业、阶段、基准日和评价范围。根据实际工艺、岗位和工况补充遗漏的专项检查。",
@@ -73,6 +86,21 @@ def project_plan(request: Project, service=None) -> dict:
     attach_jobs(plan, request, graph)
     bind(plan, service)
     return plan
+
+
+def ethanol_hint(query: str) -> dict | None:
+    if not re.search(r"限值|浓度|达标|超标|PC[- ]?(TWA|STEL)|\bOELs?\b|\bMAC\b", query, re.I):
+        return None
+    if not re.search(_chemical_pattern("乙醇") + "|" + ETHANOL_ALIAS, query, re.I):
+        return None
+    return {
+        "subject": "乙醇",
+        "cas": "64-17-5",
+        "numeric_match": False,
+        "scope": "GBZ 2.1—2019 表1和第1、2号修改单",
+        "note": "该范围未列乙醇独立限值行。勿将乙醇胺、氯乙醇或检测方法中的共存物当作乙醇限值。"
+        "用 prepare_evaluation 按基准日回查第6.3.4条的控制原则及其他适用依据。",
+    }
 
 
 def writing_hint(query: str, as_of: str = "") -> dict | None:
@@ -410,6 +438,114 @@ def _research(item: dict, as_of: str, retrieval, principal) -> dict:
     }
 
 
+def _focused_evidence(item, ev, as_of, retrieval):
+    """A table can be checked while the project's comparability remains unresolved."""
+    reader = getattr(type(retrieval), "checked_source", None)
+    if not reader or not as_of or ev.get("state") == "unavailable" or item.get("edition_conflicts"):
+        return ev
+    if any("检索降级" in msg for msg in ev["issues"]) or ev.get("deferred_queries"):
+        return ev
+    key = item["id"]
+    sources = ev["sources"]
+    if key in AIR or key == "noise_limit":
+        if not sources or set(ev["issues"]) - {RECHECK} or ev.get("unmatched_queries"):
+            return ev
+        result = check_limit(item, sources[0], as_of, reader)
+        if not result:
+            return dict(
+                ev,
+                state="review",
+                issues=list(
+                    dict.fromkeys(
+                        ev["issues"] + ["原件、版本、单位或表行与已核记录不一致，暂停自动比较"]
+                    )
+                ),
+            )
+        checked, main = result
+        # No other issue may be cleared by verifying the row. Keep project
+        # conditions and table notes in checks for both the author and reviewer.
+        top = dict(
+            sources[0],
+            issues=[],
+            checked_limit=checked,
+            locator=checked["locator"],
+            pdf_page=checked["pdf_page"],
+            reopened=True,
+        )
+        linked = []
+        if main:
+            if source_issues(item, main):
+                return ev
+            parent = _candidate(dict(item, kind="scope", id="chemical_table", subject=""), main)
+            if parent["issues"]:
+                return ev
+            linked.append(dict(parent, locator="4.1", pdf_page=6, reopened=True, role="主件定位"))
+        return dict(
+            ev,
+            state="candidate",
+            issues=[],
+            verification="checked_row",
+            sources=[top, *linked, *sources[1:]][:3],
+            checked_limit=checked,
+        )
+
+    spec = SCOPES.get(item.get("requirement"))
+    action = "scope"
+    if key == "ethanol_limit" and not sources and item.get("subject") == "乙醇":
+        spec, action = ETHANOL, "control_only"
+    elif (key == "spray_ventilation" and "WS 704" in item["standards"]) or (
+        item.get("requirement") == "WS 704-2010" and item.get("spray_applicable")
+    ):
+        spec, action = VENT, "engineering_clause"
+    if not spec:
+        return ev
+    hit = section_hit(spec, as_of, reader)
+    if not hit or source_issues(item, hit):
+        return ev
+    if item.get("requirement") and hit["document_id"] not in item.get("availability", {}).get(
+        "document_ids", []
+    ):
+        return ev
+    query_item = (
+        item
+        if action != "control_only"
+        else dict(item, id="unlisted_control", subject="", kind="control")
+    )
+    anchor = _candidate(query_item, hit)
+    if action == "scope":
+        # A scope exclusion is itself relevant evidence for checking scope.
+        # It is never a reason to approve a project automatically.
+        anchor["issues"] = [
+            s for s in anchor["issues"] if s != "条文含排除或限制条件，须核对适用对象和例外"
+        ]
+    if anchor["issues"]:
+        return ev
+    anchor.update(locator=spec.locator, pdf_page=spec.page, scope_note=spec.note, reopened=True)
+    if action == "control_only":
+        # Preserve an unmatched numeric query even when the control clause is available.
+        return dict(
+            ev,
+            state="review",
+            sources=[anchor],
+            verification=action,
+            numeric_match=False,
+            issues=[ETHANOL_NOTE],
+            unmatched_queries=ev.get("unmatched_queries") or [item["query"]],
+        )
+    conditional = bool(item.get("missing_facts")) and action == "scope"
+    issues = ["已查明标准范围，须由项目资料确认适用前提"] if conditional else []
+    if ev.get("unmatched_queries"):
+        issues.append("仍有未完成的子查询")
+    related = [s for s in sources if s["chunk_id"] != anchor["chunk_id"]]
+    return dict(
+        ev,
+        state="review" if issues else "candidate",
+        sources=[anchor, *related[:2]],
+        issues=issues,
+        verification="conditional_scope" if conditional else action,
+    )
+
+
 def _confirm_conclusion(item, plan, project, retrieval):
     decision = item["assessment"]
     if decision["state"] not in {
@@ -475,7 +611,8 @@ def _confirm_conclusion(item, plan, project, retrieval):
 
 
 def check_item(item, plan, request, retrieval, principal, text, records):
-    item["evidence"] = _research(item, plan["as_of"], retrieval, principal)
+    raw = _research(item, plan["as_of"], retrieval, principal)
+    item["evidence"] = _focused_evidence(item, raw, plan["as_of"], retrieval)
     # A combined file dump is a source of leads, never a single measurement.
     project = "" if request.materials and item["kind"] == "limit" else text
     item["assessment"] = assessment(item, plan, project)
@@ -530,7 +667,11 @@ def check_item(item, plan, request, retrieval, principal, text, records):
                     local["assessment"]["state"] = "control_gap"
             _confirm_conclusion(local, plan, quote, retrieval)
             item["job_assessments"].append(job_analysis(local, job, graph, local["assessment"]))
-        if item["job_assessments"] and item["kind"] == "limit":
+        if (
+            item["job_assessments"]
+            and item["kind"] == "limit"
+            and item["assessment"]["state"] != "control_only"
+        ):
             item["assessment"]["conclusion"] = "请逐岗查看 job_assessments，不跨岗位合并判定。"
         if graph["simulated"]:
             item["assessment"]["conclusion"] = "【模拟验证】" + item["assessment"]["conclusion"]
@@ -543,6 +684,10 @@ def check_item(item, plan, request, retrieval, principal, text, records):
         item["next_action"] = "先核适用范围原条款。利旧能力与改造后的运行效果另外取证。"
     if item["assessment"]["state"] == "single_indicator":
         item["next_action"] = "回读限值表和检测记录。仅核查所列单项结果，不外推整体结论。"
+    elif item["evidence"].get("verification") == "control_only":
+        item["next_action"] = (
+            "补乙醇身份、接触调查、检测方法和单位内部依据，分别分析控制效果，不作国标数值判定。"
+        )
 
 
 def prepare(request: PrepareRequest, retrieval, principal) -> dict:
