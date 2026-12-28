@@ -1,0 +1,106 @@
+[
+  {
+    "case": "case01",
+    "name": "木制家具厂技改与利旧",
+    "report_type": "预评价",
+    "as_of": "2026-12-25",
+    "simulated": true,
+    "kinds": ["feasibility", "design", "equipment"],
+    "jobs": [
+      {"job": "打磨", "location": "木工车间", "equipment": ["砂光机"], "control": ["集尘罩"]},
+      {"job": "喷漆", "location": "喷涂车间", "equipment": ["排风机"], "control": ["排风机"]}
+    ],
+    "checks": [
+      "识别原喷漆房与排风管道利旧，新增打磨及砂光机属于拟建内容。",
+      "两项风量分别归入相应岗位的设计参数，不能作现场实测值。",
+      "纳入利旧设施评价，另核现有风管能力和新增打磨的防尘要求。"
+    ]
+  },
+  {
+    "case": "case02",
+    "name": "手动喷漆房的设计与现场差异",
+    "report_type": "现状评价",
+    "as_of": "2026-12-25",
+    "simulated": true,
+    "kinds": ["design", "survey", "sds"],
+    "jobs": [
+      {"job": "喷漆", "material": "稀释剂", "hazards": ["甲苯", "二甲苯"], "control": ["排风机"], "absent": ["净化装置"]}
+    ],
+    "checks": [
+      "通过稀释剂名称关联两行 SDS 成分，保留各自的 CAS 号和含量。",
+      "设计设置净化装置，现场明确未安装，应保留双方出处。",
+      "现场排风机已安装，设计风量和防毒面具配发记录无法证明实际控制效果。"
+    ]
+  },
+  {
+    "case": "case03",
+    "name": "机修岗位单项噪声对照",
+    "report_type": "现状评价",
+    "as_of": "2026-12-25",
+    "simulated": true,
+    "kinds": ["measurement", "survey", "equipment"],
+    "jobs": [
+      {"job": "机修", "equipment": ["砂轮机"], "hazards": ["噪声"], "control": ["隔声屏"], "record": "ZS-03", "value": "87dB(A)", "direction": "above"}
+    ],
+    "checks": [
+      "同一机修岗位的非稳态噪声、工时、砂轮机、隔声屏及耳塞可追溯至三份文件。",
+      "按模拟场景核实日等效声级所在表行，单项比较方向为高于。",
+      "不得从耳塞发放推断有效衰减，也不得下整岗或真实项目结论。"
+    ]
+  },
+  {
+    "case": "case04",
+    "name": "涂料六成分与岗位隔离",
+    "report_type": "控制效果评价",
+    "as_of": "2026-12-25",
+    "simulated": true,
+    "kinds": ["survey", "sds", "measurement"],
+    "jobs": [
+      {"job": "喷涂", "location": "涂装车间", "material": "涂料", "hazards": ["苯", "甲苯", "二甲苯", "丙酮", "乙醇", "甲醇"], "point": "P-04", "value": "36mg/m³"},
+      {"job": "包装", "location": "包装车间", "material": "纸箱", "hazards": []}
+    ],
+    "checks": [
+      "按涂料名称关联全部六种成分，包装岗位没有使用涂料或发生接触的直接证据。",
+      "仅甲苯有定点短时间数据，不能替作整班个体结果或其他成分的实测值。",
+      "分别查证六种物质，核实是否存在联合接触及相互作用，不将配方直接套入相加计算。"
+    ]
+  },
+  {
+    "case": "case05",
+    "name": "纺织车间同名岗位与缺少车间的检测补页",
+    "report_type": "现状评价",
+    "as_of": "2026-12-25",
+    "simulated": true,
+    "kinds": ["survey", "measurement", "measurement"],
+    "jobs": [
+      {"job": "织布挡车", "location": "织布车间"},
+      {"job": "细纱挡车", "location": "纺纱车间"},
+      {"job": "上料", "location": "织布车间", "point": "ZA-05", "value": "82dB(A)", "exposure_hours": 4},
+      {"job": "上料", "location": "纺纱车间", "point": "ZB-05", "value": "89dB(A)", "exposure_hours": 6},
+      {"job": "机修", "location": "织布车间"}
+    ],
+    "unassigned": ["84dB(A)"],
+    "checks": [
+      "按车间区分两处上料岗位的实测值与接触时长。",
+      "检测补页中的 84 dB(A) 缺车间和测点，保留待核，不能分摊或覆盖任何已定位值。",
+      "其余岗位无对应检测数据，不能直接统一分级。"
+    ]
+  },
+  {
+    "case": "case06",
+    "name": "电子清洗与擦拭岗位的工时核对",
+    "report_type": "现状评价",
+    "as_of": "2026-12-25",
+    "simulated": true,
+    "kinds": ["survey", "sds", "measurement"],
+    "jobs": [
+      {"job": "清洗", "material": "清洗剂", "hazards": ["甲苯"], "record": "HX-06", "value": "45mg/m³", "direction": "below"},
+      {"job": "擦拭", "material": "清洗剂", "hazards": ["甲苯"], "record": "HX-07", "value": "41mg/m³", "week_days": {"survey": 6, "measurement": 5}, "direction": "pending"}
+    ],
+    "checks": [
+      "两岗均使用清洗剂，分开绑定对应检测记录和现场调查工时。",
+      "清洗岗位工时一致，按模拟场景核实甲苯时间加权指标，单项比较方向为低于。",
+      "擦拭岗位每周工作天数有冲突，暂缓判断并核对考勤和采样计划，不能套用清洗岗位数据。"
+    ]
+  }
+]

@@ -15,11 +15,17 @@ from sqlalchemy import delete, func, select
 
 from occupational_health.core.config import get_settings
 from occupational_health.core.errors import ApiError
-from occupational_health.db.models.content import Chunk
+from occupational_health.db.models.content import Chunk, Page
 from occupational_health.db.models.documents import Document, DocumentVersion, StoredFile
 from occupational_health.db.models.jobs import JobEvent, ProcessingJob
 from occupational_health.db.session import SessionLocal, utcnow
-from occupational_health.domain.enums import ChunkRole, JobStage, JobStatus
+from occupational_health.domain.enums import (
+    ChunkRole,
+    DocumentStatus,
+    JobStage,
+    JobStatus,
+    VersionStatus,
+)
 from occupational_health.services.chunking.service import (
     approximate_token_count,
     build_children_from_parents,
@@ -33,6 +39,8 @@ from occupational_health.services.extraction.table_html import (
 )
 from occupational_health.services.extraction.tables import is_divider
 from occupational_health.services.masking.service import mask_text
+from occupational_health.services.reporting.locators import leading_clause
+from occupational_health.services.reporting.requirements import library_status
 from occupational_health.services.retrieval.table_evidence import amendment_rows, table_payload
 from occupational_health.services.retrieval.terms import standard_number
 
@@ -143,16 +151,12 @@ def _regenerate_children(db, job: ProcessingJob) -> int:
         parent = parent_by_ordinal[child["parent_ordinal"]]
         db.add(
             Chunk(
-                id=uuid.uuid5(
-                    job.version_id, f"{job.pipeline_revision}:{child['ordinal']}"
-                ),
+                id=uuid.uuid5(job.version_id, f"{job.pipeline_revision}:{child['ordinal']}"),
                 document_id=job.document_id,
                 version_id=job.version_id,
                 pipeline_revision=job.pipeline_revision,
                 chunker_version=(
-                    "parent-child-v2"
-                    if settings.child_sentence_level
-                    else parent.chunker_version
+                    "parent-child-v2" if settings.child_sentence_level else parent.chunker_version
                 ),
                 chunk_role=ChunkRole.CHILD.value,
                 parent_chunk_id=str(parent.id),
@@ -183,6 +187,8 @@ def _regenerate_children(db, job: ProcessingJob) -> int:
 
 
 class ChunkReviewService:
+    requirement_status = staticmethod(library_status)
+
     def _job(self, db, job_id: uuid.UUID) -> ProcessingJob:
         job = db.get(ProcessingJob, job_id)
         if not job:
@@ -221,7 +227,7 @@ class ChunkReviewService:
                 "tables": _table_summary(rows),
             }
 
-    def get_chunk(self, chunk_id: uuid.UUID) -> dict:
+    def get_chunk(self, chunk_id: uuid.UUID, as_of: str = "") -> dict:
         """Published chunk lookup for external callers (MCP tools).
 
         Only masked text is exposed: external agents never need the raw
@@ -231,10 +237,27 @@ class ChunkReviewService:
             chunk = db.get(Chunk, chunk_id)
             if not chunk or not chunk.index_visible:
                 raise ApiError(404, "NOT_FOUND", "切分块不存在或尚未入库")
+            matched = chunk
             if chunk.chunk_role == ChunkRole.CHILD.value and chunk.parent_chunk_id:
                 chunk = db.get(Chunk, uuid.UUID(chunk.parent_chunk_id))
-                if not chunk or not chunk.index_visible:
+                if (
+                    not chunk
+                    or not chunk.index_visible
+                    or (
+                        matched.document_id != chunk.document_id
+                        or matched.version_id != chunk.version_id
+                        or matched.pipeline_revision != chunk.pipeline_revision
+                        or (
+                            matched.block_type in {"table", "table_row", "table_summary"}
+                            and chunk.block_type != "table"
+                        )
+                    )
+                ):
                     raise ApiError(404, "NOT_FOUND", "切分块不存在或尚未入库")
+            if chunk.block_type in {"table_row", "table_summary"} or (
+                chunk.block_type == "table" and chunk.chunk_role == ChunkRole.CHILD.value
+            ):
+                raise ApiError(404, "NOT_FOUND", "缺少可核对的表格父块，需查看原件")
             data = _chunk_dict(chunk)
             data.pop("raw_text", None)
             data.pop("table_html", None)
@@ -248,22 +271,82 @@ class ChunkReviewService:
                 if document and document.current_version_id
                 else None
             )
+            if (
+                not document
+                or document.status != DocumentStatus.SEARCHABLE
+                or not version
+                or version.status != VersionStatus.CURRENT
+                or chunk.version_id != version.id
+                or chunk.pipeline_revision != document.active_pipeline_revision
+            ):
+                raise ApiError(404, "NOT_FOUND", "原片段已失效，请重新检索当前版本")
             data["document_id"] = str(chunk.document_id)
-            data["document_name"] = document.title if document else None
-            data["lifecycle_status"] = (
-                document.lifecycle_status.value if document else None
-            )
-            data["standard_no"] = (
-                document.standard_no or standard_number(document.title) if document else None
-            )
+            data["document_name"] = document.title
+            data["document_role"] = document.document_role.value
+            data["lifecycle_status"] = document.lifecycle_status.value
+            data["standard_no"] = document.standard_no or standard_number(document.title)
+            if chunk.block_type == "text":
+                page = db.scalar(
+                    select(Page.masked_text).where(
+                        Page.version_id == chunk.version_id,
+                        Page.pipeline_revision == chunk.pipeline_revision,
+                        Page.page_number == chunk.page_start,
+                        Page.status == "completed",
+                    )
+                )
+                data["leading_clause"] = leading_clause(page or "", chunk.masked_text)
+            if as_of:
+                from occupational_health.services.reporting.catalog import (
+                    assess_version,
+                    load_catalog,
+                )
+
+                records = load_catalog(db, {document.id})
+                if records:
+                    check = assess_version(records[0], as_of)
+                    data["version_check"] = check
+                    data["standard_no"] = check.get("standard_no") or data["standard_no"]
+            if chunk.block_type == "table":
+                data["needs_review"] = True
+                data["review_reasons"] = ["缺少结构化表格，请核对原表"]
+                data["text"] = "缺少可核对的表格，请查看原件"
             if chunk.block_type == "table" and chunk.table_html and document:
-                changes = amendment_rows(db, [document]).get(data["standard_no"])
+                changes = amendment_rows(db, [document], as_of).get(
+                    document.standard_no or standard_number(document.title)
+                )
                 table = table_payload(
-                    {"table_html": chunk.table_html, "section_title": chunk.section_title},
+                    {
+                        "table_id": chunk.table_id,
+                        "table_html": chunk.table_html,
+                        "section_title": chunk.section_title,
+                        "file_sha256": version.content_sha256,
+                        "page_start": chunk.page_start,
+                        "page_end": chunk.page_end,
+                    },
                     amendments=changes,
                 )
-                if table["rows"]:
+                if table.get("non_table"):
                     data["text"] = table["markdown"]
+                    data["block_type"] = "text"
+                    data["correction"] = table["correction"]
+                    data["page_start"], data["page_end"] = table["correction"]["pages"]
+                    data["section_title"] = table["caption"]
+                    data["table_id"] = data["table_header"] = None
+                    data["page_offsets"] = {}
+                    data["review_reasons"] = [
+                        "原识别为表格，已按原件还原为文字。" + table["correction"]["note"]
+                    ]
+                elif table["rows"]:
+                    data["text"] = table["markdown"]
+                    if correction := table.get("correction"):
+                        data["correction"] = correction
+                        data["page_start"], data["page_end"] = correction["pages"]
+                        data["section_title"] = table["caption"]
+                        data["table_header"] = table["header"]
+                        data["page_offsets"] = {}
+                    data["needs_review"] = table["needs_review"]
+                    data["review_reasons"] = table.get("review_reasons", [])
+                    data["row_amendments"] = table["row_amendments"]
             data["version_number"] = version.version_number if version else None
             return data
 
@@ -304,16 +387,12 @@ class ChunkReviewService:
         with SessionLocal() as db:
             job = self._reviewable(db, job_id)
             chunk = self._owned_chunk(db, job, chunk_id)
-            db.execute(
-                delete(Chunk).where(Chunk.parent_chunk_id == str(chunk_id))
-            )
+            db.execute(delete(Chunk).where(Chunk.parent_chunk_id == str(chunk_id)))
             db.delete(chunk)
             db.commit()
             return {"id": str(chunk_id), "deleted": True}
 
-    def merge_chunks(
-        self, job_id: uuid.UUID, chunk_ids: list[uuid.UUID]
-    ) -> dict:
+    def merge_chunks(self, job_id: uuid.UUID, chunk_ids: list[uuid.UUID]) -> dict:
         """Merge adjacent chunks into the first one and keep an undo snapshot."""
         unique_ids = list(dict.fromkeys(chunk_ids))
         if len(unique_ids) < 2:
@@ -323,15 +402,11 @@ class ChunkReviewService:
             chunks = [self._owned_chunk(db, job, chunk_id) for chunk_id in unique_ids]
             # 用「在有序列表中的位置」判断相邻，不依赖 ordinal 是否连续编号，
             # 否则合并过一次留下空号后再合并会误判。
-            positions = {
-                row.id: index for index, row in enumerate(_job_chunks(db, job))
-            }
+            positions = {row.id: index for index, row in enumerate(_job_chunks(db, job))}
             indexes = sorted(positions[chunk.id] for chunk in chunks)
             chunks.sort(key=lambda item: positions[item.id])
             if indexes != list(range(indexes[0], indexes[0] + len(indexes))):
-                raise ApiError(
-                    409, "CHUNKS_NOT_ADJACENT", "只能合并上下相邻的切分块"
-                )
+                raise ApiError(409, "CHUNKS_NOT_ADJACENT", "只能合并上下相邻的切分块")
 
             head = chunks[0]
             head.merged_snapshot = [_snapshot(chunk) for chunk in chunks]
@@ -340,9 +415,7 @@ class ChunkReviewService:
             head.page_start = min(chunk.page_start for chunk in chunks)
             head.page_end = max(chunk.page_end for chunk in chunks)
             head.block_type = (
-                "table"
-                if any(chunk.block_type == "table" for chunk in chunks)
-                else "text"
+                "table" if any(chunk.block_type == "table" for chunk in chunks) else "text"
             )
             head.table_header = _first(chunks, "table_header")
             head.table_id = _first(chunks, "table_id")
@@ -356,17 +429,13 @@ class ChunkReviewService:
                     "header_rows": header_depth(parse_html_table(head.table_html)) or 1,
                 }
             if len(head.raw_text) > _MAX_CHUNK_CHARS:
-                raise ApiError(
-                    400, "VALIDATION_ERROR", "合并后的内容过长，请减少合并的块数"
-                )
+                raise ApiError(400, "VALIDATION_ERROR", "合并后的内容过长，请减少合并的块数")
             head.is_edited = True
             head.updated_at = utcnow()
             _refresh_text_metrics(head)
 
             for chunk in chunks[1:]:
-                db.execute(
-                    delete(Chunk).where(Chunk.parent_chunk_id == str(chunk.id))
-                )
+                db.execute(delete(Chunk).where(Chunk.parent_chunk_id == str(chunk.id)))
                 db.delete(chunk)
             # 保留原有 ordinal（允许空号），撤销时才能按原序号精确还原。
             db.commit()
@@ -379,9 +448,7 @@ class ChunkReviewService:
             chunk = self._owned_chunk(db, job, chunk_id)
             snapshot = chunk.merged_snapshot or []
             if len(snapshot) < 2:
-                raise ApiError(
-                    409, "CHUNK_NOT_MERGED", "该切分块不是合并产生的，无法撤销"
-                )
+                raise ApiError(409, "CHUNK_NOT_MERGED", "该切分块不是合并产生的，无法撤销")
             db.delete(chunk)
             db.flush()
             for offset, entry in enumerate(snapshot):
@@ -408,8 +475,7 @@ class ChunkReviewService:
                         table_html=entry.get("table_html"),
                         merged_snapshot=None,
                         is_edited=entry.get("is_edited", False),
-                        token_count=entry.get("token_count")
-                        or approximate_token_count(text),
+                        token_count=entry.get("token_count") or approximate_token_count(text),
                         content_hash=entry.get("content_hash")
                         or hashlib.sha256(text.encode("utf-8")).hexdigest(),
                         chunk_role=entry.get("chunk_role") or chunk.chunk_role,
@@ -433,9 +499,7 @@ class ChunkReviewService:
                 raise ApiError(409, "NO_CHUNKS", "没有可入库的切分块，请重新处理文档")
             sequence = (
                 db.scalar(
-                    select(func.count())
-                    .select_from(JobEvent)
-                    .where(JobEvent.job_id == job.id)
+                    select(func.count()).select_from(JobEvent).where(JobEvent.job_id == job.id)
                 )
                 or 0
             ) + 1
@@ -462,9 +526,7 @@ class ChunkReviewService:
             finalize_document_task.delay(str(job_id))
             logger.info("chunk review confirmed", extra={"job_id": str(job_id)})
         except Exception as exc:
-            logger.exception(
-                "failed to enqueue finalize task", extra={"job_id": str(job_id)}
-            )
+            logger.exception("failed to enqueue finalize task", extra={"job_id": str(job_id)})
             with SessionLocal() as db:
                 job = self._job(db, job_id)
                 job.status = JobStatus.PENDING_CONFIRMATION
@@ -516,11 +578,7 @@ def _chunk_dict(chunk: Chunk) -> dict:
 
 def _table_summary(chunks: list[Chunk]) -> list[dict]:
     """One entry per whole-table chunk, for the review page overview."""
-    tables = [
-        chunk
-        for chunk in chunks
-        if chunk.block_type == "table" and chunk.table_id
-    ]
+    tables = [chunk for chunk in chunks if chunk.block_type == "table" and chunk.table_id]
     return [
         {
             "table_id": chunk.table_id,

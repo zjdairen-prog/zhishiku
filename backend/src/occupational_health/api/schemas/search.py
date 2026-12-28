@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from datetime import date
+
+from pydantic import BaseModel, Field, field_validator
 
 
 class SearchFilters(BaseModel):
@@ -12,8 +14,16 @@ class SearchFilters(BaseModel):
     # 自动识别场景只用于排序加权，不作为硬过滤。
     scenario_ids: list[str] = Field(default_factory=list, max_length=20)
     include_replaced: bool = False
+    as_of: str = ""
     uploaded_from: str | None = None
     uploaded_to: str | None = None
+
+    @field_validator("as_of")
+    @classmethod
+    def valid_date(cls, value: str) -> str:
+        if value and date.fromisoformat(value).isoformat() != value:
+            raise ValueError("评价基准日请用 YYYY-MM-DD 格式")
+        return value
 
 
 class SearchRequest(BaseModel):
@@ -46,11 +56,14 @@ class SearchResult(BaseModel):
     standard_no: str | None = None
     related_documents: list[dict] = []
     amendment_notice: str | None = None
+    version_check: dict | None = None
     scores: dict
     recall_sources: list[str]
     highlights: list[dict]
     kind: str = "chunk"  # "chunk" | "table"
     table: dict | None = None
+    correction: dict | None = None
+    review_reasons: list[str] = Field(default_factory=list)
 
 
 class SupplementalQuery(BaseModel):
@@ -61,9 +74,12 @@ class SupplementalQuery(BaseModel):
 
 class SearchData(BaseModel):
     items: list[SearchResult]
+    topic_results: list[dict] = Field(default_factory=list)
     subqueries: list[str] = Field(default_factory=list)
     supplemental_queries: list[SupplementalQuery] = Field(default_factory=list)
     unmatched_queries: list[str] = Field(default_factory=list)
+    deferred_queries: list[str] = Field(default_factory=list)
+    evaluation_plan: dict | None = None
     total: int
     took_ms: int
     mode: str

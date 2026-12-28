@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html as html_lib
 import re
+from collections import Counter
 from dataclasses import dataclass, replace
 from html.parser import HTMLParser
 
@@ -101,9 +102,19 @@ def header_depth(rows: list[list[TableCell]]) -> int:
 
 
 _REVIEW = "【待核，请查原件】"
-_LIMIT_HEADER = re.compile(r"PC[-_ ]?(?:TWA|STEL)|MAC|限值|OEL", re.I)
+_LIMIT_HEADER = re.compile(r"PC[-_ ]?(?:TWA|STEL)|MAC|限值|OEL|声[压]?级峰值", re.I)
 _VALUE = re.compile(r"[0-9]+(?:\.[0-9]+)?")
 _MULTIPLE = re.compile(r"(?:\d+\.){2,}\d+|[-—―]{2,}\d+(?:\.\d+)?")
+_NUMBER_LIKE = re.compile(r"[<>≤≥=~～±+-]?([\d.OoIlS|?？�□]+)(?:dB(?:\(A\))?|mg/m³|ppm|%)?")
+
+
+def suspect_number(text: str) -> bool:
+    """Flag ambiguous OCR glyphs without interpreting them as particular digits."""
+    value = re.sub(r"\s+", "", text)
+    if value in {"?", "？", "�", "□"} or re.fullmatch(r"\d+\(\)", value):
+        return True
+    match = _NUMBER_LIKE.fullmatch(value)
+    return bool(match and re.search(r"\d", match[1]) and re.search(r"[^\d.]|\.\.", match[1]))
 
 
 def canonical_rows(rows: list[list[TableCell]]) -> list[list[TableCell]]:
@@ -117,6 +128,11 @@ def canonical_rows(rows: list[list[TableCell]]) -> list[list[TableCell]]:
     }
     output = rows[:depth]
     for row in rows[depth:]:
+        # The legacy display helper can split a few familiar OCR strings. Never
+        # turn its guesses into evidence, even if other grouping markers are missing.
+        merged = _merged_subrow([cell.text for cell in row])
+        if merged:
+            row = [replace(cell, text=_REVIEW) if cell.text == merged[1] else cell for cell in row]
         # 对存在跨行影响的行不推断列，避免把条款号当作粘连数。
         if not limits or len(row) != len(headers[0]) or any(c.rowspan > 1 for c in row):
             output.append(row)
@@ -131,13 +147,17 @@ def canonical_rows(rows: list[list[TableCell]]) -> list[list[TableCell]]:
             if index >= len(cells):
                 continue
             text = cells[index].text
-            if _MULTIPLE.fullmatch(text) or (grouped and _VALUE.fullmatch(text)):
+            if (
+                _MULTIPLE.fullmatch(text)
+                or (grouped and _VALUE.fullmatch(text))
+                or any(suspect_number(line) for line in text.splitlines())
+            ):
                 cells[index] = replace(cells[index], text=_REVIEW)
         output.append(cells)
     return output
 
 
-def _known_subrow_repair(row: list[str]) -> list[list[str]] | None:
+def _merged_subrow(row: list[str]) -> tuple[str, str, tuple[tuple[str, str], ...]] | None:
     text = " ".join(cell for cell in row if cell)
     rules = (
         (
@@ -154,26 +174,36 @@ def _known_subrow_repair(row: list[str]) -> list[list[str]] | None:
         ),
     )
     for needles, replacements in rules:
-        if not all(needle in text for needle in needles):
+        if needles[-1] not in row or not all(needle in text for needle in needles[:-1]):
             continue
-        merged_value = needles[-1]
-        repaired: list[list[str]] = []
-        for name, value in replacements:
-            cells = list(row)
-            for index, cell in enumerate(cells):
-                if needles[0] in cell:
-                    cells[index] = name
-                elif cell == merged_value:
-                    cells[index] = value
-            repaired.append(cells)
-        return repaired
+        return needles[0], needles[-1], replacements
     return None
 
 
-def expand_rows(rows: list[list[TableCell]]) -> list[list[str]]:
+def _known_subrow_repair(row: list[str]) -> list[list[str]] | None:
+    merged = _merged_subrow(row)
+    if not merged:
+        return None
+    subject, merged_value, replacements = merged
+    repaired: list[list[str]] = []
+    for name, value in replacements:
+        cells = list(row)
+        for index, cell in enumerate(cells):
+            if subject in cell:
+                cells[index] = name
+            elif cell == merged_value:
+                cells[index] = value
+        repaired.append(cells)
+    return repaired
+
+
+def expand_rows(
+    rows: list[list[TableCell]], *, layout_issues: list[str] | None = None
+) -> list[list[str]]:
     """Flatten merged cells into a rectangular grid of repeated values."""
     grid: dict[tuple[int, int], str] = {}
     max_column = 0
+    overlaps = False
     for row_index, row in enumerate(rows):
         column = 0
         for cell in row:
@@ -181,12 +211,29 @@ def expand_rows(rows: list[list[TableCell]]) -> list[list[str]]:
                 column += 1
             for dr in range(cell.rowspan):
                 for dc in range(cell.colspan):
+                    if layout_issues is not None and (row_index + dr, column + dc) in grid:
+                        overlaps = True
                     grid[(row_index + dr, column + dc)] = cell.text
             column += cell.colspan
             max_column = max(max_column, column)
     if not grid:
         return []
     max_row = max(row for row, _ in grid) + 1
+    if layout_issues is not None:
+        # Check occupancy before padding. An explicit empty cell still occupies its column.
+        if overlaps or max_row > len(rows):
+            layout_issues.append("合并单元格重叠或跨出表尾，行列对应关系不可靠")
+        if max_row != len(rows) or len(grid) != max_row * max_column:
+            widths = Counter(r for r, _ in grid)
+            depth = header_depth(rows)
+            for i, row in enumerate(rows):
+                # Some older multi-page tables retained an exact copy of just the
+                # second header row. Keep its index for existing search offsets.
+                if i >= depth and row and row in rows[1:depth]:
+                    continue
+                if widths[i] != max_column:
+                    layout_issues.append(f"表格第 {i + 1} 行展开后列数不一致，可能缺列或错位")
+                    break
     expanded = [
         [grid.get((row, column), "") for column in range(max_column)]
         for row in range(max_row)

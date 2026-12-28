@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, TextField } from '../../components/ui';
 import {
   createAccessClient,
@@ -26,16 +26,28 @@ export function AccessClients() {
   const [notice, setNotice] = useState('');
   const [newKey, setNewKey] = useState('');
 
-  const load = useCallback(async () => {
-    const [clientRes, scopeRes] = await Promise.all([listAccessClients(), listScopes()]);
-    setClients(clientRes.data);
-    setScopes(scopeRes.data);
+  const latest = useRef<symbol | null>(null);
+  const load = useCallback(() => {
+    const request = Symbol();
+    latest.current = request;
+    return Promise.all([listAccessClients(), listScopes()])
+      .then(([clientRes, scopeRes]) => {
+        if (request !== latest.current) return;
+        setClients(clientRes.data);
+        setScopes(scopeRes.data);
+      })
+      .catch((caught: unknown) => {
+        if (request === latest.current) {
+          setError(caught instanceof Error ? caught.message : '加载接入方失败');
+        }
+      });
   }, []);
 
   useEffect(() => {
-    void load().catch((caught) =>
-      setError(caught instanceof Error ? caught.message : '加载接入方失败'),
-    );
+    void load();
+    return () => {
+      latest.current = null;
+    };
   }, [load]);
 
   function toggleScope(scope: string) {
@@ -77,6 +89,7 @@ export function AccessClients() {
     setBusy(true);
     setError('');
     setNotice('');
+    setNewKey('');
     try {
       const response = await rotateAccessKey(client.id);
       setNewKey(response.data.key ?? '');

@@ -15,7 +15,10 @@ from occupational_health.services.retrieval.support import (
 )
 from occupational_health.services.retrieval.terms import (
     LIMIT,
+    STANDARD,
+    cas_numbers,
     limit_subject,
+    standard_matches,
     standard_number,
     standard_parts,
 )
@@ -76,7 +79,9 @@ def _limit_row(hit: dict, subject: str, focus: str) -> bool:
     header = re.sub(r"(?i)(TWA|STEL|MAC|OELs?)(?=(?:mg|μg|ppm))", r"\1 ", header)
     if not LIMIT.search(header) and not LIMIT.search(table.get("caption") or ""):
         return False
-    if re.search("参考接触浓度|实测浓度|限值比值", header):
+    if re.search("参考接触浓度|实测浓度|限值比值|生物监测|生物限值|起草单位", header):
+        return False
+    if not re.search(r"pc[-_ ]?(twa|stel)|\bmac\b|oels?|mg/m|纤维", header, re.I):
         return False
     requested = re.search(r"pc[-_ ]?(twa|stel)|\bmac\b", focus, re.I)
     if requested:
@@ -86,6 +91,13 @@ def _limit_row(hit: dict, subject: str, focus: str) -> bool:
             explicit_fields = re.search("pctwa|pcstel|mac", table_fields)
             if explicit_fields or not re.search("oels?|职业接触限值", table_fields):
                 return False
+    if cas_numbers(subject):
+        return any(
+            subject in cas_numbers(cell["text"])
+            for index in table.get("matched_row_indices", [])
+            if 0 <= index < len(rows)
+            for cell in rows[index]
+        )
     return any(
         re.split(r"[(（]", re.sub(r"\s+", "", line).casefold(), maxsplit=1)[0] == subject
         for index in table.get("matched_row_indices", [])
@@ -103,6 +115,20 @@ def _eligible(focus: str, candidates: list[dict], original: list[dict]) -> list[
     task = engineering_task(focus)
 
     def matches(hit: dict, *, context: bool = False) -> bool:
+        check = hit.get("version_check") or {}
+        if check.get("status") == "excluded":
+            return False
+        if hit.get("document_role") == "main" and any(
+            change["active"]
+            and change["medium"] == "空气"
+            and (change["subject"] == subject or change.get("cas") in cas_numbers(focus))
+            for change in check.get("changes", [])
+        ):
+            return False
+        if STANDARD.search(focus) and not standard_matches(focus, hit.get("standard_no")):
+            return False
+        if codes := cas_numbers(focus):
+            return _limit_row(hit, codes[0], focus)
         if "修改单" in focus and hit.get("document_role") != "amendment":
             return False
         if task:
@@ -110,6 +136,17 @@ def _eligible(focus: str, candidates: list[dict], original: list[dict]) -> list[
             return task.source(hit.get("document_name", "")) and task.supports(excerpt or "")
         if name:
             return method_passage(name, hit)
+        if subject in {"高温", "紫外辐射", "微波辐射", "激光辐射", "粉尘"}:
+            code = "GBZ 2.1" if subject == "粉尘" else "GBZ 2.2"
+            return standard_matches(code, hit.get("standard_no")) and supports(
+                hit, (subject, "限值|wbgt|pc-twa"), context=context
+            )
+        if (
+            "噪声" in focus
+            and "测量方法" in focus
+            and not standard_matches("GBZ/T 189.8", hit.get("standard_no"))
+        ):
+            return False
         if subject:
             return _limit_row(hit, subject, focus)
         # A separately indexed equation has its caption in clause_context.
@@ -121,6 +158,8 @@ def _eligible(focus: str, candidates: list[dict], original: list[dict]) -> list[
     # The original wording can have a better direct passage. A generic
     # heading with the topic only in neighbouring text must not displace it.
     matching = [hit for hit in candidates if matches(hit)]
+    if "听力保护计划" in focus:
+        matching.sort(key=lambda hit: "建立听力保护计划" not in hit["text"])
     if not matching and (name or subject or requirements or task):
         matching = [hit for hit in original if matches(hit)]
     if not matching and (task or (requirements and not name and not subject)):

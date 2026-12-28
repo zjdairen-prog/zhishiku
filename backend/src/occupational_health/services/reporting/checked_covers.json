@@ -1,0 +1,72 @@
+{
+  "247e31b3e14687fea94102ec9a6ff7f21932aef971761b318ee2eaca319a3ef6": {
+    "standard_no": "GBZ 1-2010",
+    "issue_date": "2010-01-22",
+    "effective_date": "2010-08-01",
+    "page": 1,
+    "checked_on": "2026-12-25"
+  },
+  "83d7899361586aeb1c7a0af1c9b3ad4da690caaca8178534eb5603d128701da9": {
+    "standard_no": "GBZ 2.2-2007",
+    "issue_date": "2007-04-12",
+    "effective_date": "2007-11-01",
+    "page": 1,
+    "checked_on": "2026-12-25"
+  },
+  "1644c6f1cad9e40c0cad2ea680b2fd2fef65ddb262bf66537509626f0c88cd93": {
+    "standard_no": "GBZ 159-2004",
+    "issue_date": "2004-05-21",
+    "effective_date": "2004-12-01",
+    "page": 1,
+    "checked_on": "2026-12-25"
+  },
+  "5d66b1ba71174b636a76ddffebf69d15999be166204f86fe0c8c8f526ee62f52": {
+    "standard_no": "GBZ/T 197-2007",
+    "issue_date": "2007-08-13",
+    "effective_date": "2008-02-01",
+    "page": 1,
+    "checked_on": "2026-12-25"
+  },
+  "278451ab7f801c0f80038f1744c55acb4e64179b89327d5f1e111a0084ab1d0a": {
+    "standard_no": "GBZ/T 189.8-2007",
+    "issue_date": "2007-04-12",
+    "effective_date": "2007-11-01",
+    "page": 1,
+    "checked_on": "2026-12-25"
+  },
+  "2521cc29d9cd37f10e23d6f74d5ee966e4f70b8fd2f8e233a5912799456780c2": {
+    "standard_no": "GB/T 16758-2008",
+    "issue_date": "2008-12-15",
+    "effective_date": "2009-10-01",
+    "page": 1,
+    "checked_on": "2026-12-25"
+  },
+  "86430702b1e1fb00955e7bc0b56a56e8b4292f219950b99e9076c0e551c4533b": {
+    "standard_no": "GBZ/T 223-2009",
+    "issue_date": "2009-11-18",
+    "effective_date": "2010-06-01",
+    "page": 1,
+    "checked_on": "2026-12-25"
+  },
+  "4e817a2b60b96b213c3ccd868b8d0087ca7791cdb7c871a240e1959cf8b9c12e": {
+    "standard_no": "GB 50073-2013",
+    "issue_date": "2013-01-28",
+    "effective_date": "2013-09-01",
+    "page": 1,
+    "checked_on": "2026-12-25"
+  },
+  "022c1d53d8091814599be7dfe27fccae737454fbdf5dde74883f68cea86bf18f": {
+    "standard_no": "GB/T 50087-2013",
+    "issue_date": "2013-11-29",
+    "effective_date": "2014-06-01",
+    "page": 1,
+    "checked_on": "2026-12-25"
+  },
+  "a46359c1344141ba5e1719cc41a6fd54844e5ed2154620a7e064846a87438ad6": {
+    "standard_no": "GB 39800.1-2020",
+    "issue_date": "2020-12-24",
+    "effective_date": "2022-01-01",
+    "page": 1,
+    "checked_on": "2026-12-25"
+  }
+}

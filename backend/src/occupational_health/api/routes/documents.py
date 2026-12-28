@@ -4,7 +4,7 @@ import csv
 import io
 import re
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import quote
 
@@ -147,10 +147,16 @@ def list_documents(
     sort: str = Query(default="-created_at"),
     status: str | None = None,
     category_id: str | None = None,
+    as_of: date | None = None,
     _principal: PrincipalData = Depends(require_user),
 ) -> dict:
     items, meta = _service(request).list_documents(
-        page, page_size, sort, status, _uuid(category_id)
+        page,
+        page_size,
+        sort,
+        status,
+        _uuid(category_id),
+        **({"as_of": as_of.isoformat()} if as_of else {}),
     )
     return success({"items": items, "meta": meta})
 

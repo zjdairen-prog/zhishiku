@@ -49,6 +49,7 @@ def _is_visible(chunk: Chunk, documents: dict, versions: dict) -> bool:
         current
         and current.status == VersionStatus.CURRENT
         and current.id == chunk.version_id
+        and chunk.pipeline_revision == document.active_pipeline_revision
     )
 
 
@@ -77,6 +78,7 @@ def visible_chunks(chunk_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict]:
                 "raw_text": chunk.raw_text,
                 "document_id": chunk.document_id,
                 "version_number": current.version_number,
+                "file_sha256": getattr(current, "content_sha256", None),
                 "page_start": chunk.page_start,
                 "page_end": chunk.page_end,
                 "masking_revision": chunk.masking_revision,

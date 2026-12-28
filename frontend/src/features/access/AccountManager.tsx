@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, TextField } from '../../components/ui';
 import {
   createAccessUser,
@@ -24,15 +24,26 @@ export function AccountManager() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const load = useCallback(async () => {
-    const response = await listAccessUsers();
-    setUsers(response.data);
+  const latest = useRef<symbol | null>(null);
+  const load = useCallback(() => {
+    const request = Symbol();
+    latest.current = request;
+    return listAccessUsers()
+      .then((response) => {
+        if (request === latest.current) setUsers(response.data);
+      })
+      .catch((caught: unknown) => {
+        if (request === latest.current) {
+          setError(caught instanceof Error ? caught.message : '加载账号失败');
+        }
+      });
   }, []);
 
   useEffect(() => {
-    void load().catch((caught) =>
-      setError(caught instanceof Error ? caught.message : '加载账号失败'),
-    );
+    void load();
+    return () => {
+      latest.current = null;
+    };
   }, [load]);
 
   async function submit() {

@@ -56,7 +56,7 @@ def test_subqueries_inherit_subject_and_handling():
 
 def test_parallel_fields_and_limits_are_bounded():
     q = "检修岗位噪声测量、接触限值和作业分级，另查听力保护计划与体检周期"
-    assert len(subqueries(q, 5)) == 4
+    assert len(subqueries(q, 5)) == 5
     assert len(subqueries(q, 2)) == 2
     assert not subqueries(q, 1)
     terms = subqueries("甲苯与二甲苯的PC-TWA分别是多少？", 5)

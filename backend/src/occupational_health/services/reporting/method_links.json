@@ -1,0 +1,2698 @@
+{
+  "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+  "directory": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+  "sources": {
+    "GBZ/T 160.10-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701150454658.pdf",
+      "sha256": "d9b2152c502c10c9bcd53e0da196d64dd2c93ef1ad0c7e38c62c1df436ca235e"
+    },
+    "GBZ/T 300.15-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128715073398719.pdf",
+      "sha256": "ad737b1be5b226a72948e8cb64fa34be14e7b393d1e2b02f940b0f8286c7816b"
+    },
+    "GBZ/T 300.33-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128715073554580.pdf",
+      "sha256": "49bd2a82866e772ebebb1c5a9fe6a6e52c3e445df0af654ee53c6a3a8aebb66b"
+    },
+    "GBZ/T 160.11-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701150501750.pdf",
+      "sha256": "e5db705df9e7d5470e50ef00082e685bb4aa56a4e40f8d6187b4b23d7cf8809c"
+    },
+    "GBZ/T 160.16-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701150521363.pdf",
+      "sha256": "254b34569af9f40f60349f674ec2e2cbac7cb94a77c89c65cb94246cab3d86f4"
+    },
+    "GBZ/T 160.29-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701150548253.pdf",
+      "sha256": "cb69830d5c6a75e86495009d855dc1b15ab3d040a9db20349b77a56a5995af38"
+    },
+    "GBZ/T 300.43-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128715073614401.pdf",
+      "sha256": "a48430206d615346e28f393e4d6f2f10b0993ab6e14136eb1eeb4620500dcf48"
+    },
+    "GBZ/T 160.30-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701150593063.pdf",
+      "sha256": "afb8b292d172b8c781320e688565ca596f185021aeaba42e50bf14fbd89c70e0"
+    },
+    "GBZ/T 300.45-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128715073623596.pdf",
+      "sha256": "463a9cbc90030676cf49f38c94163bb01cfb8fff4b80a48a48fc41976cb236c6"
+    },
+    "GBZ/T 300.46-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128715073620925.pdf",
+      "sha256": "720e2d0bf23250871f7d458ed515eda93cefab667db0d941b3c431eadbb64db1"
+    },
+    "GBZ/T 160.33-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701150660182.pdf",
+      "sha256": "4f1747b2d567ba62236ed72fc6329fa74b5a6e3d3a276c9691d12c9c5479dbdc"
+    },
+    "GBZ/T 300.38-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128715073608112.pdf",
+      "sha256": "acb395b35b9d0c0e758e2797ee2fc50917cf1935bcb8f42e7a12ed4f94fcb859"
+    },
+    "GBZ/T 300.51-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128715073668598.pdf",
+      "sha256": "c58ec0e416161f487ba3f48a203ddd2d42c31b973b1dc4d46fd49026df43c561"
+    },
+    "GBZ/T 300.52-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128715073672692.pdf",
+      "sha256": "d28510512e00d33c6d5708e5157b2f23c3c6b1d605921058785c5be602743c82"
+    },
+    "GBZ/T 160.36-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701150758480.pdf",
+      "sha256": "c8168c87d069d13d1c0b9f3866d5765ec3b7c9a01fdab79f2a3d201f18a79ad5"
+    },
+    "GBZ/T 160.37-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701150767168.pdf",
+      "sha256": "4e94bcdf24feadd5bd7eb734fb5b6b3ce0062d6ce215f93729426946935743e0"
+    },
+    "GBZ/T 160.42-2007": {
+      "from": "2007-11-30",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701150772611.pdf",
+      "sha256": "b76d847ba3262dec69f6ad95fec65bf28cea4a2990c54396dacd3aba02181c9a"
+    },
+    "GBZ/T 300.66-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876637403.pdf",
+      "sha256": "4d7f7f511b725908b3f16399ceb0655efab078e8a40c532cdc688345101671bb"
+    },
+    "GBZ/T 300.59-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876553695.pdf",
+      "sha256": "58a3d5f3008e86ca513cd2522cd76a0483ff2cf88a59f35f6314bf2c7ca2451e"
+    },
+    "GBZ/T 300.68-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876645515.pdf",
+      "sha256": "028752210d0ff3691c4105fb1c5baa725d59f3416b47ebb6e21ceb34dbd75576"
+    },
+    "GBZ/T 160.44-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701150906244.pdf",
+      "sha256": "593713ad787ac168a3dad75458b1f013578cc1cebde44dec1059e26978106d90"
+    },
+    "GBZ/T 160.45-2007": {
+      "from": "2007-11-30",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701150908812.pdf",
+      "sha256": "87023d91921e4fca610b79a846945f762c0d79f85985c56d4e8a32d53c6e3d87"
+    },
+    "GBZ/T 300.73-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876662872.pdf",
+      "sha256": "5fe4461bbca09014ec2ebd034e74593c8ffab1074b24c7ee65b575122bae0dd3"
+    },
+    "GBZ/T 160.46-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151033332.pdf",
+      "sha256": "df77e21f2a4e2465c5d3e1e81ab5d9468cbc75b418769c7ee0dd3bbb3551d63f"
+    },
+    "GBZ/T 300.78-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876696448.pdf",
+      "sha256": "25f99a51836717ba6942b7ca36929d09cd0fca237b02e79acdeda2e64ac37269"
+    },
+    "GBZ/T 300.80-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876703061.pdf",
+      "sha256": "ed3210d6f11ea1c06e5d4ee251aec1439b163bade946f3c68443d9589af96eeb"
+    },
+    "GBZ/T 300.77-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876684365.pdf",
+      "sha256": "5b5d97bcb073e4d91abb87284e81dbcf1e89b1dc59111cc063e324a18c49fe88"
+    },
+    "GBZ/T 160.47-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701151049842.pdf",
+      "sha256": "31687682b5374f8291a90eee0645570822bd0f37766cfe81d8f29143ce2ef863"
+    },
+    "GBZ/T 300.81-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876715681.pdf",
+      "sha256": "001ded36b15219ef7165b638933953e56c14bf0cf0cdf82cead6f42facdbac23"
+    },
+    "GBZ/T 300.83-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876731888.pdf",
+      "sha256": "e5e7fbe1368301055ba8f475a2240895dfac0476f884c63332dd3f2f7a3b13ef"
+    },
+    "GBZ/T 300.82-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876723371.pdf",
+      "sha256": "223f0b7571e9b7c941c9788183872fc92d5d0522b0892616375f8cc55710cd8a"
+    },
+    "GBZ/T 160.48-2007": {
+      "from": "2007-11-30",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151053239.pdf",
+      "sha256": "d6997f6b36ee9fe9914c004b18de2b85419c51257b3ec51d20ee506b09bfa2fd"
+    },
+    "GBZ/T 300.84-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876757514.pdf",
+      "sha256": "d81743fc1b316482e539dd3a81f562fe5632c197eb373ee0ed16193956ac9f8d"
+    },
+    "GBZ/T 300.85-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876763701.pdf",
+      "sha256": "6a6de7aee467d367b5f2c33a68489928aa5f03132531f05372f91dea04396af4"
+    },
+    "GBZ/T 300.86-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876778287.pdf",
+      "sha256": "d50dd3e82abc39fdd08e17231552e72e490bb39882c21422615bcbfbf448175c"
+    },
+    "GBZ/T 300.88-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876782223.pdf",
+      "sha256": "7db2af6e8a2c9cbabfeed0cc9282109ad5f6dda392692edaf9895436f44a103a"
+    },
+    "GBZ/T 300.97-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876816513.pdf",
+      "sha256": "d995c394d73b9378fe791085878dd50fa240e6146d82dbf0824a4efb1b240322"
+    },
+    "GBZ/T 160.49-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701151155374.pdf",
+      "sha256": "81e1317ee0619aaa614b519f50ce4b453bafe000eddaed2ccbb55eb9ac0db1d8"
+    },
+    "GBZ/T 160.50-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151162386.pdf",
+      "sha256": "684ed187e98df4bc194006bb33cc70f6eb1124b78c46acb3af265f658a2eee2b"
+    },
+    "GBZ/T 160.51-2007": {
+      "from": "2007-11-30",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151179410.pdf",
+      "sha256": "97018bafe25ac1c1b8038e60bef25b4ea236a53356f51e0f9c386171d64de97b"
+    },
+    "GBZ/T 300.110-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876891096.pdf",
+      "sha256": "5b9c798a2a7a7ad5ac749fe8ebd3f6f33854e17375173bbad6183f15ca24354a"
+    },
+    "GBZ/T 300.93-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876795543.pdf",
+      "sha256": "2b6f47803ed93987074fc5f3839fcf20e61e763643ca3d9175229630293fe91e"
+    },
+    "GBZ/T 160.52-2007": {
+      "from": "2007-11-30",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151276610.pdf",
+      "sha256": "bd5e27492e700dd04f184d1d5652f84a2b1ade7e2332b6cb9c292f87a3df7760"
+    },
+    "GBZ/T 160.53-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151335331.pdf",
+      "sha256": "1bc0d6a008f425f768bdb7fdb07ae08901b77adc660bad7409d45d970482326f"
+    },
+    "GBZ/T 160.54-2007": {
+      "from": "2007-11-30",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151383717.pdf",
+      "sha256": "713c9c9e88a36a3fdd439ee83d0766df89505076756dada6dfd8a42d28164903"
+    },
+    "GBZ/T 300.99-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876827956.pdf",
+      "sha256": "674bed072d84f2929eb2d807f25c1092d19154164b261c8dc504a54824cdc23f"
+    },
+    "GBZ/T 300.100-2018": {
+      "from": "2019-07-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876839972.pdf",
+      "sha256": "de6b4507113875228572849abbc9b37576ea9014679b98b5a90a19442894773f"
+    },
+    "GBZ/T 300.101-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876846356.pdf",
+      "sha256": "e37797c6c1d3f8d7cf25e4ac891ba8479aaf86980127d0a2b7d6be79d0bcd28d"
+    },
+    "GBZ/T 160.55-2007": {
+      "from": "2007-11-30",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151509241.pdf",
+      "sha256": "67fa43f01eead5b91c275794c4fb29b6bb51adf7af453e5421e8bcffffcf08ec"
+    },
+    "GBZ/T 300.103-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876852641.pdf",
+      "sha256": "e28cac97f6a70220f21d1655dcde04801888e9a514768a58920615a9c1c83b04"
+    },
+    "GBZ/T 300.104-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876870923.pdf",
+      "sha256": "bf3d65e93427ae96f5f3a3ef261bbfb5da3a449184bc3aa899b625a947cb7905"
+    },
+    "GBZ/T 160.56-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151655937.pdf",
+      "sha256": "136771128e2717a213ae431d07430cb01a7b508044dae6bf6f8571e8bd50ba6c"
+    },
+    "GBZ/T 160.58-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701151686756.pdf",
+      "sha256": "b8b6dcf1ab4b81e1ed44b24c3df886c2873e9b556e59784fe1923cf5b81e0741"
+    },
+    "GBZ/T 160.59-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701151738621.pdf",
+      "sha256": "5b68a676bac83579d7c720652f94cdf0d2eebfcdd2c816f211fa4bcfb15df458"
+    },
+    "GBZ/T 300.112-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876902952.pdf",
+      "sha256": "174df8775757fafebf58b2f5125eb3d46626b37224f5c931ffa2c1e79c7cab06"
+    },
+    "GBZ/T 300.115-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876922537.pdf",
+      "sha256": "8d66ff5a0ef07e8d171f20b6d7ffef3f882f5a7ebc190a13afccce34785a3483"
+    },
+    "GBZ/T 300.114-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876911804.pdf",
+      "sha256": "aaafd9d02c6777a20b1a567a19d1d75140fb43034c85cefb33bcf4a29718db38"
+    },
+    "GBZ/T 160.61-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701151802706.pdf",
+      "sha256": "741c0e2b6d0670c49fc38992d1be8fcdbcb16287e7761266250636c3e8b849e2"
+    },
+    "GBZ/T 160.62-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701151847761.pdf",
+      "sha256": "27c63b3d65aeae69774a8844a13a08769900a381ed28552d40d3020ad8884e98"
+    },
+    "GBZ/T 160.63-2007": {
+      "from": "2007-11-30",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701151882976.pdf",
+      "sha256": "8778dd51c57e7a1a5ae99b97ad8b123f5e370d3b589f5008189b67ba1c3e1bc1"
+    },
+    "GBZ/T 300.122-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876954085.pdf",
+      "sha256": "fbd90476c811e442e33a82b0fa64c8e73a2fd88d5bf0eb8f233f054484445c22"
+    },
+    "GBZ/T 300.126-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876963779.pdf",
+      "sha256": "f9bb06bb322d0315ddd5ce3fb7b7498ff1900eaa176a697f6032de1a7fb81a6b"
+    },
+    "GBZ/T 160.64-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701152003155.pdf",
+      "sha256": "fe700833694027377c5ac91536ce8c28c51bd0d78ea322c6043789e274c2ab08"
+    },
+    "GBZ/T 300.127-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876972953.pdf",
+      "sha256": "c5e3ff4b4ab59fa846df16ae6bf1674067f62598843dc297f759f3a45a787f79"
+    },
+    "GBZ/T 300.128-2018": {
+      "from": "2019-07-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729876986434.pdf",
+      "sha256": "7bcca873c72d1d824ee05612b577e9d1cab67cc16da06acb09dbec4bb2cea737"
+    },
+    "GBZ/T 160.67-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701152089062.pdf",
+      "sha256": "655b8408d718e9a9856164f760035245c53f19dae66d676950fb3b940c2e273f"
+    },
+    "GBZ/T 300.132-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877027013.pdf",
+      "sha256": "783e9f552e0658aa5087131ac9f78b11e5ab2549624b2ccc72608b68a05c6768"
+    },
+    "GBZ/T 300.163-2018": {
+      "from": "2019-07-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877227231.pdf",
+      "sha256": "c78b1c790a1511413b8a75e9a25ca63d02f929d7c1a8c9a7b6326d9d0fc6ad43"
+    },
+    "GBZ/T 300.164-2018": {
+      "from": "2019-07-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877231299.pdf",
+      "sha256": "a7fd555bd1df7cb1b758e1e7d76d1b7b45e33f7b500af8f9f2ea67b3be83da52"
+    },
+    "GBZ/T 160.69-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701152125733.pdf",
+      "sha256": "b7b7c96c5c79c12d783244c0ea5df7da35562a17a624038368ea8f1799be2665"
+    },
+    "GBZ/T 300.136-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877054772.pdf",
+      "sha256": "5faedac6a08ff9c86d6dc099cb21b32bdafe283dd080d57ea25d6806a1d4fa5b"
+    },
+    "GBZ/T 300.137-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877068713.pdf",
+      "sha256": "b98b8de1ae480322e13252eb771c5bb55fc0fa08a169a4857888ba970a1cad69"
+    },
+    "GBZ/T 160.71-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701152157257.pdf",
+      "sha256": "a8370080803f8af9407f3ed801dabb9be9a8a58131c4fe7d74873670f11e5c10"
+    },
+    "GBZ/T 300.140-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877097079.pdf",
+      "sha256": "c3c61b656430905fb4aa84daa6f59424c3abdaf96337c1416d03b00278cd7aef"
+    },
+    "GBZ/T 160.72-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701152205143.pdf",
+      "sha256": "e170c3cae5b0f366155b8153e89c9bf79ed1e33930c015267f89fc434b2fb8cf"
+    },
+    "GBZ/T 300.134-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877046500.pdf",
+      "sha256": "ff4c6beb037b77d653510d8ff8f0f9c8b1427a1c97a008df39ac725950b07997"
+    },
+    "GBZ/T 300.142-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877101308.pdf",
+      "sha256": "50a23e7af03abd39b91c7715c8d29edd21771e35a06ece72a10eec9da42d3cbc"
+    },
+    "GBZ/T 300.143-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877117411.pdf",
+      "sha256": "5c363183a295891b957abc51be6f9c3e31f4b14d17360f4742c9ef3a53d13e97"
+    },
+    "GBZ/T 160.73-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701152259638.pdf",
+      "sha256": "9ea8915b6ee249287b85de5c898bc9a3841d0f2bf064ecdde776bbc324ccd9ff"
+    },
+    "GBZ/T 160.74-2004": {
+      "from": "2004-12-01",
+      "url": "https://www.niohp.net.cn/sndt/202511/W020251128701152276917.pdf",
+      "sha256": "d577c24d6c2d3bf54956092fd1d66941c6e5297be140ffac4daadffacd753d8a"
+    },
+    "GBZ/T 300.146-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877125499.pdf",
+      "sha256": "6d8137aecefffdcaa25407e6a2ebd7f2e03d7b0c4341aff4f214b6e3e09c94f3"
+    },
+    "GBZ/T 160.75-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701152324514.pdf",
+      "sha256": "6a8c68dfb09b630dc24c1abe28cdbd1f04909f1092e6f2ef005267a6a650efbe"
+    },
+    "GBZ/T 160.76-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701152351029.pdf",
+      "sha256": "99f8d2591264fc6e3b6a06478188ea3c49da49e348758f4307a68dcda878b375"
+    },
+    "GBZ/T 300.149-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877130241.pdf",
+      "sha256": "9cec7465eb400f6ec58bf319529496f88afd027ead7e92c68f6710b158e2b30e"
+    },
+    "GBZ/T 300.150-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877145877.pdf",
+      "sha256": "ace5b9d33eca0b966d0ba1458cbfd60b10e9d0061f8185b3bdba5dbe720ed0ff"
+    },
+    "GBZ/T 300.151-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877155166.pdf",
+      "sha256": "b24aad399a964406f3115387ab2632b40b027eab4198806120b68010f25cdb87"
+    },
+    "GBZ/T 300.153-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877176132.pdf",
+      "sha256": "3186f41121a5444731b0b4a73162832c3817559052f7b5c12c5983dc1df618f6"
+    },
+    "GBZ/T 160.77-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701152411335.pdf",
+      "sha256": "d94790e6cc6ec31c23d7b977c2b38620eccd6502ecfffa8236c0882a2e9a4c73"
+    },
+    "GBZ/T 160.78-2007": {
+      "from": "2007-11-30",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701152435591.pdf",
+      "sha256": "81785ea07518137cf491cbb79ad51b657fa4de25a40cffe3745e6149589c57bb"
+    },
+    "GBZ/T 160.79-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701152503442.pdf",
+      "sha256": "2bc9be099dfe8dc1f9858c4c7941f7255f03863664d43c39b216b2d96eeea2aa"
+    },
+    "GBZ/T 160.80-2004": {
+      "from": "2004-12-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128701152539739.pdf",
+      "sha256": "8f3246c0783bb44803417e26703798a3a78bdea2bfea7838cd11683ac4effb54"
+    },
+    "GBZ/T 300.159-2017": {
+      "from": "2018-05-01",
+      "url": "https://niohp.chinacdc.cn/sndt/202511/W020251128729877181606.pdf",
+      "sha256": "089e0ef6685978e8d89a5b0fcc805a02943b10e2f2afb51299a7b09bd8107915"
+    }
+  },
+  "links": [
+    {
+      "old": "GBZ/T 160.10-2004",
+      "analyte": "铅及其化合物",
+      "old_locator": "第3至6章",
+      "old_method": "火焰原子吸收、双硫腙分光光度、氢化物原子吸收及微分电位溶出",
+      "relation": "replaced",
+      "new": "GBZ/T 300.15-2017",
+      "new_method": "酸消解火焰原子吸收、溶剂洗脱双硫腙分光光度",
+      "new_locator": "前言、第1章及表1",
+      "note": "前言明确删除原第5、6章的方法。铅烟、铅尘应区分采集条件。"
+    },
+    {
+      "old": "GBZ/T 160.10-2004",
+      "analyte": "铅及其化合物",
+      "old_locator": "第3至6章",
+      "old_method": "火焰原子吸收、双硫腙分光光度、氢化物原子吸收及微分电位溶出",
+      "relation": "overlap",
+      "new": "GBZ/T 300.33-2017",
+      "new_method": "气溶胶态铅的电感耦合等离子体发射光谱（表1第10项）",
+      "new_locator": "第1章及表1",
+      "phase": "气溶胶态"
+    },
+    {
+      "old": "GBZ/T 160.10-2004",
+      "analyte": "四乙基铅",
+      "old_locator": "第7章",
+      "old_method": "石墨炉原子吸收光谱",
+      "relation": "replaced",
+      "new": "GBZ/T 300.15-2017",
+      "new_method": "溶剂解吸石墨炉原子吸收光谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.11-2004",
+      "analyte": "氢化锂",
+      "old_locator": "第3章",
+      "old_method": "发射光谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.33-2017",
+      "new_method": "气溶胶态金属电感耦合等离子体发射光谱（表1第11项）",
+      "new_locator": "第1章及表1",
+      "phase": "气溶胶态",
+      "note": "旧法第3章只列氢化锂，不能扩展至所有含锂物质。"
+    },
+    {
+      "old": "GBZ/T 160.11-2004",
+      "analyte": "金属锂",
+      "old_locator": "前言、第3章",
+      "old_method": "前言提及，未核实专项方法",
+      "relation": "overlap",
+      "new": "GBZ/T 300.33-2017",
+      "new_method": "气溶胶态金属电感耦合等离子体发射光谱（表1第11项）",
+      "new_locator": "第1章及表1",
+      "phase": "气溶胶态",
+      "note": "旧法第3章只列氢化锂。"
+    },
+    {
+      "old": "GBZ/T 160.16-2004",
+      "analyte": "镍及其化合物",
+      "old_locator": "第3章",
+      "old_method": "气溶胶态镍的火焰原子吸收光谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.33-2017",
+      "new_method": "气溶胶态镍的电感耦合等离子体发射光谱（表1第15项）",
+      "new_locator": "第1章及表1",
+      "phase": "气溶胶态",
+      "note": "按难溶性和可溶性镍核实样品前处理。"
+    },
+    {
+      "old": "GBZ/T 160.29-2004",
+      "analyte": "一氧化氮",
+      "old_locator": "第3章",
+      "old_method": "盐酸萘乙二胺分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.29-2004",
+      "analyte": "二氧化氮",
+      "old_locator": "第3章",
+      "old_method": "盐酸萘乙二胺分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.29-2004",
+      "analyte": "氨",
+      "old_locator": "第4章（PDF 第5页）",
+      "old_method": "纳氏试剂分光光度",
+      "relation": "no_replacement",
+      "note": "300.43 只列叠氮酸和叠氮化钠，不能用来测氨。"
+    },
+    {
+      "old": "GBZ/T 160.29-2004",
+      "analyte": "氰化氢",
+      "old_locator": "第5章",
+      "old_method": "异菸酸钠和巴比妥酸钠分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.29-2004",
+      "analyte": "氰化物",
+      "old_locator": "第5章",
+      "old_method": "异菸酸钠和巴比妥酸钠分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.29-2004",
+      "analyte": "叠氮酸",
+      "old_locator": "第6章",
+      "old_method": "三氯化铁分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.43-2017",
+      "new_method": "三氯化铁分光光度",
+      "new_locator": "前言、第1章及表1",
+      "note": "新版前言说明从旧分册分出，适用范围限这两种物质。"
+    },
+    {
+      "old": "GBZ/T 160.29-2004",
+      "analyte": "叠氮化钠",
+      "old_locator": "第6章",
+      "old_method": "三氯化铁分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.43-2017",
+      "new_method": "三氯化铁分光光度",
+      "new_locator": "前言、第1章及表1",
+      "note": "新版前言说明从旧分册分出，适用范围限这两种物质。"
+    },
+    {
+      "old": "GBZ/T 160.30-2004",
+      "analyte": "磷酸",
+      "old_locator": "第3章",
+      "old_method": "钼酸铵分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.30-2004",
+      "analyte": "磷化氢",
+      "old_locator": "第4、5章",
+      "old_method": "气相色谱、钼酸铵分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.30-2004",
+      "analyte": "五氧化二磷",
+      "old_locator": "第6章",
+      "old_method": "钼酸铵分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.45-2017",
+      "new_method": "溶液吸收钼酸铵分光光度",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.30-2004",
+      "analyte": "三氯化磷",
+      "old_locator": "第6章",
+      "old_method": "钼酸铵分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.46-2017",
+      "new_method": "溶液吸收钼酸铵分光光度",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态和雾态"
+    },
+    {
+      "old": "GBZ/T 160.30-2004",
+      "analyte": "五硫化二磷",
+      "old_locator": "第7章",
+      "old_method": "对氨基二甲基苯胺分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.45-2017",
+      "new_method": "溶液吸收对氨基二甲基苯胺分光光度",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.30-2004",
+      "analyte": "三氯硫磷",
+      "old_locator": "第7章",
+      "old_method": "对氨基二甲基苯胺分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.46-2017",
+      "new_method": "溶液吸收对氨基二甲基苯胺分光光度",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态和雾态"
+    },
+    {
+      "old": "GBZ/T 160.30-2004",
+      "analyte": "黄磷",
+      "old_locator": "第8章",
+      "old_method": "吸收液采集气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.33-2004",
+      "analyte": "二氧化硫",
+      "old_locator": "第3、4章",
+      "old_method": "四氯汞钾或甲醛缓冲液与盐酸副玫瑰苯胺分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.33-2004",
+      "analyte": "三氧化硫",
+      "old_locator": "第5、6章",
+      "old_method": "离子色谱、氯化钡比浊",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.33-2004",
+      "analyte": "硫酸",
+      "old_locator": "第5、6章",
+      "old_method": "离子色谱、氯化钡比浊",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.33-2004",
+      "analyte": "硫化氢",
+      "old_locator": "第7章（PDF 第9页）",
+      "old_method": "硝酸银比色",
+      "relation": "no_replacement",
+      "note": "300.38 的检测对象是二硫化碳，300.51 和 300.52 也不涵盖硫化氢。"
+    },
+    {
+      "old": "GBZ/T 160.33-2004",
+      "analyte": "二硫化碳",
+      "old_locator": "第8、9章",
+      "old_method": "二乙胺分光光度、溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.38-2017",
+      "new_method": "溶剂解吸气相色谱、溶剂解吸二乙胺分光光度",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.33-2004",
+      "analyte": "六氟化硫",
+      "old_locator": "第10章",
+      "old_method": "直接进样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.51-2017",
+      "new_method": "直接进样气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "气态",
+      "note": "同章硫酰氟未列入新版第1章。"
+    },
+    {
+      "old": "GBZ/T 160.33-2004",
+      "analyte": "硫酰氟",
+      "old_locator": "第10章",
+      "old_method": "直接进样气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.33-2004",
+      "analyte": "氯化亚砜",
+      "old_locator": "第11章",
+      "old_method": "硫氰酸汞分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.52-2017",
+      "new_method": "溶液吸收硫氰酸汞分光光度",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态和雾态"
+    },
+    {
+      "old": "GBZ/T 160.36-2004",
+      "analyte": "氟化氢",
+      "old_locator": "第3、4章",
+      "old_method": "离子选择电极、离子色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.36-2004",
+      "analyte": "氟化物",
+      "old_locator": "第3章",
+      "old_method": "离子选择电极",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.37-2004",
+      "analyte": "氯气",
+      "old_locator": "第3章（PDF 第3页）",
+      "old_method": "甲基橙分光光度",
+      "relation": "no_replacement",
+      "note": "应区分氯气、氯化氢及二氧化氯。"
+    },
+    {
+      "old": "GBZ/T 160.37-2004",
+      "analyte": "氯化氢",
+      "old_locator": "第4、5章",
+      "old_method": "离子色谱、硫氰酸汞分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.37-2004",
+      "analyte": "盐酸",
+      "old_locator": "第4、5章",
+      "old_method": "离子色谱、硫氰酸汞分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.37-2004",
+      "analyte": "二氧化氯",
+      "old_locator": "第6章",
+      "old_method": "酸性紫R分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "苯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸、热解吸及无泵型采样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.66-2017",
+      "new_method": "无泵型采样、溶剂解吸及热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "需核实二甲苯异构体与组合结果口径。"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "苯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸、热解吸及无泵型采样气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第12项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "甲苯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸、热解吸及无泵型采样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.66-2017",
+      "new_method": "无泵型采样、溶剂解吸及热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "需核实二甲苯异构体与组合结果口径。"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "甲苯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸、热解吸及无泵型采样气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第13项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "二甲苯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸、热解吸及无泵型采样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.66-2017",
+      "new_method": "无泵型采样、溶剂解吸及热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "需核实二甲苯异构体与组合结果口径。"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "二甲苯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸、热解吸及无泵型采样气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第14至16项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "乙苯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.66-2017",
+      "new_method": "溶剂解吸和热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "300.66 的无泵型采样方法不适用于乙苯。"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "乙苯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第17项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "苯乙烯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.68-2017",
+      "new_method": "溶剂解吸和热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "苯乙烯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第18项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "二乙烯基苯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.68-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.42-2007",
+      "analyte": "对-特丁基甲苯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.44-2004",
+      "analyte": "萘",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.44-2004",
+      "analyte": "萘烷",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.44-2004",
+      "analyte": "四氢化萘",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.44-2004",
+      "analyte": "蒽",
+      "old_locator": "第4章",
+      "old_method": "高效液相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.44-2004",
+      "analyte": "菲",
+      "old_locator": "第4章",
+      "old_method": "高效液相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.44-2004",
+      "analyte": "3,4-苯并(a)芘",
+      "old_locator": "第4章",
+      "old_method": "高效液相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "氯甲烷",
+      "old_locator": "前言、第1章",
+      "old_method": "直接进样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.73-2017",
+      "new_method": "直接进样气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "气态和蒸气态",
+      "note": "300.73 范围限四种卤代烷烃。"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "二氯甲烷",
+      "old_locator": "前言、第1章",
+      "old_method": "直接进样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.73-2017",
+      "new_method": "直接进样气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "气态和蒸气态",
+      "note": "300.73 范围限四种卤代烷烃。"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "三氯甲烷",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.73-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "气态和蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "三氯甲烷",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第8项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "四氯化碳",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.73-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "气态和蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "四氯化碳",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第9项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "1,2-二氯乙烷",
+      "old_locator": "前言、第3章表1",
+      "old_method": "溶剂解吸、无泵型采样气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第7项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "六氯乙烷",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "三氯丙烷",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "1,2-二氯丙烷",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "二氯二氟甲烷",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "溴甲烷",
+      "old_locator": "前言、第1章",
+      "old_method": "直接进样气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.45-2007",
+      "analyte": "碘甲烷",
+      "old_locator": "前言、第1章",
+      "old_method": "分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.46-2004",
+      "analyte": "二氯乙烯",
+      "old_locator": "第3、5章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.78-2017",
+      "new_method": "溶剂解吸和热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.46-2004",
+      "analyte": "三氯乙烯",
+      "old_locator": "第3、5、6章",
+      "old_method": "溶剂解吸、热解吸和无泵型采样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.78-2017",
+      "new_method": "溶剂解吸、热解吸和无泵型采样气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.46-2004",
+      "analyte": "三氯乙烯",
+      "old_locator": "第3、5、6章",
+      "old_method": "溶剂解吸、热解吸和无泵型采样气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第10项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.46-2004",
+      "analyte": "四氯乙烯",
+      "old_locator": "第3、5、6章",
+      "old_method": "溶剂解吸、热解吸和无泵型采样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.78-2017",
+      "new_method": "溶剂解吸、热解吸和无泵型采样气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.46-2004",
+      "analyte": "四氯乙烯",
+      "old_locator": "第3、5、6章",
+      "old_method": "溶剂解吸、热解吸和无泵型采样气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第11项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.46-2004",
+      "analyte": "氯乙烯",
+      "old_locator": "第4、5章",
+      "old_method": "直接进样和热解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.78-2017",
+      "new_method": "热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.46-2004",
+      "analyte": "氯丙烯",
+      "old_locator": "第4章",
+      "old_method": "直接进样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.80-2017",
+      "new_method": "热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.46-2004",
+      "analyte": "氯丁二烯",
+      "old_locator": "第4章",
+      "old_method": "直接进样气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.46-2004",
+      "analyte": "四氟乙烯",
+      "old_locator": "第4章",
+      "old_method": "直接进样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.77-2017",
+      "new_method": "直接进样气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "气态"
+    },
+    {
+      "old": "GBZ/T 160.47-2004",
+      "analyte": "氯苯",
+      "old_locator": "第3、4章",
+      "old_method": "溶剂解吸和无泵型采样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.81-2017",
+      "new_method": "溶剂解吸和无泵型采样气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.47-2004",
+      "analyte": "氯苯",
+      "old_locator": "第3、4章",
+      "old_method": "溶剂解吸和无泵型采样气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第19项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.47-2004",
+      "analyte": "二氯苯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.81-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.47-2004",
+      "analyte": "1,2,4-三氯苯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.81-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.47-2004",
+      "analyte": "溴苯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.83-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.47-2004",
+      "analyte": "对氯甲苯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.82-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.47-2004",
+      "analyte": "苄基氯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.82-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.47-2004",
+      "analyte": "邻氯苯乙烯",
+      "old_locator": "前言",
+      "old_method": "前言提及，未核实专项方法",
+      "relation": "no_replacement",
+      "note": "正文第3、4章未核到该物质的测定方法。"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "乙醇",
+      "old_locator": "第1章及4.7.3（PDF 第7页）",
+      "old_method": "非测定对象",
+      "relation": "excluded",
+      "note": "第1章没有乙醇。4.7.3 仅列甲醇测定时的共存物，不得据此引用乙醇测定方法。乙二醇、氯乙醇、乙醇胺均不能替代乙醇。"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "甲醇",
+      "old_locator": "第3、4章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.84-2017",
+      "new_method": "溶剂解吸和热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新版封面和前言指向 160.48-2004，未明示代替本次核对的2007版。"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "异丙醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.84-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新版表1列明对应物质，替代编号指向2004版。"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "异辛醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.84-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新版表1列明对应物质，替代编号指向2004版。"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "丁醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.85-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新版替代编号指向2004版。丁醇须核实异构体。"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "丙烯醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.85-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新版替代编号指向2004版。丁醇须核实异构体。"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "异戊醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement",
+      "note": "300.85 表1戊醇为 CAS 71-41-0，不得套用至异戊醇。"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "糠醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "二丙酮醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "乙二醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.86-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "氯乙醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.88-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "限2-氯乙醇。"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "1,3-二氯丙醇",
+      "old_locator": "第5章",
+      "old_method": "变色酸分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.88-2017",
+      "new_method": "溶剂解吸变色酸分光光度",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新表1明确 CAS 96-23-1，不得扩展至其他异构体。"
+    },
+    {
+      "old": "GBZ/T 160.48-2007",
+      "analyte": "1-甲氧基-2-丙醇",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.97-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新版替代编号指向 160.82-2007。"
+    },
+    {
+      "old": "GBZ/T 160.49-2004",
+      "analyte": "甲硫醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂洗脱气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.49-2004",
+      "analyte": "乙硫醇",
+      "old_locator": "第3、4章",
+      "old_method": "溶剂洗脱气相色谱、对氨基二甲基苯胺分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.50-2004",
+      "analyte": "2-甲氧基乙醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.50-2004",
+      "analyte": "2-乙氧基乙醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.50-2004",
+      "analyte": "2-丁氧基乙醇",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.51-2007",
+      "analyte": "苯酚",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱、4-氨基安替比林分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.51-2007",
+      "analyte": "甲酚",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.51-2007",
+      "analyte": "间苯二酚",
+      "old_locator": "第5章",
+      "old_method": "碳酸钠分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.110-2017",
+      "new_method": "溶液吸收碳酸钠分光光度",
+      "new_locator": "前言、第1章及表1",
+      "note": "新前言明确指向原第5章。"
+    },
+    {
+      "old": "GBZ/T 160.51-2007",
+      "analyte": "β-萘酚",
+      "old_locator": "前言、第1章",
+      "old_method": "高效液相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.51-2007",
+      "analyte": "三硝基苯酚",
+      "old_locator": "前言、第1章",
+      "old_method": "高效液相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.51-2007",
+      "analyte": "五氯酚",
+      "old_locator": "前言、第1章",
+      "old_method": "高效液相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.93-2017",
+      "new_method": "溶剂洗脱高效液相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "气溶胶态和蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.51-2007",
+      "analyte": "五氯酚钠",
+      "old_locator": "前言、第1章",
+      "old_method": "高效液相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.93-2017",
+      "new_method": "溶剂洗脱高效液相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "气溶胶态和蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.52-2007",
+      "analyte": "乙醚",
+      "old_locator": "前言、第1章",
+      "old_method": "热解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.52-2007",
+      "analyte": "异丙醚",
+      "old_locator": "前言、第1章",
+      "old_method": "热解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.52-2007",
+      "analyte": "正丁基缩水甘油醚",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.53-2004",
+      "analyte": "氨基苯甲醚",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.53-2004",
+      "analyte": "苯基醚",
+      "old_locator": "第4章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第37项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.54-2007",
+      "analyte": "乙醛",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸及直接进样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.99-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.54-2007",
+      "analyte": "丙烯醛",
+      "old_locator": "前言、第1章",
+      "old_method": "直接进样气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.54-2007",
+      "analyte": "异丁醛",
+      "old_locator": "前言、第1章",
+      "old_method": "热解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.99-2017",
+      "new_method": "热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "第1章题名为丁醛，表1明确包括异丁醛，CAS 78-84-2。"
+    },
+    {
+      "old": "GBZ/T 160.54-2007",
+      "analyte": "甲醛",
+      "old_locator": "前言、第1章",
+      "old_method": "酚试剂分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.99-2017",
+      "new_method": "溶液吸收酚试剂分光光度",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.54-2007",
+      "analyte": "糠醛",
+      "old_locator": "前言、第1章",
+      "old_method": "苯胺分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.100-2018",
+      "new_method": "溶液吸收苯胺分光光度",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.54-2007",
+      "analyte": "三氯乙醛",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸高效液相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.101-2017",
+      "new_method": "溶剂解吸高效液相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "丙酮",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.103-2017",
+      "new_method": "溶剂解吸和热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "丙酮",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第20项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "丁酮",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.103-2017",
+      "new_method": "溶剂解吸和热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "丁酮",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第21项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "甲基异丁基甲酮",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.103-2017",
+      "new_method": "溶剂解吸和热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "甲基异丁基甲酮",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第22项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "双乙烯酮",
+      "old_locator": "前言、第1章",
+      "old_method": "热解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "异佛尔酮",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第24项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "二异丁基甲酮",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.104-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "二异丁基甲酮",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第23项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "二乙基甲酮",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.104-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.55-2007",
+      "analyte": "2-己酮",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.104-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.56-2004",
+      "analyte": "环己酮",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第25项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.56-2004",
+      "analyte": "甲基环己酮",
+      "old_locator": "前言、第3章",
+      "old_method": "仅核及前言，正文专项方法待核",
+      "relation": "no_replacement",
+      "note": "旧分册第3章题名为环己酮，不能依前言判定已覆盖。"
+    },
+    {
+      "old": "GBZ/T 160.56-2004",
+      "analyte": "异佛尔酮",
+      "old_locator": "前言、第3章",
+      "old_method": "仅核及前言，正文专项方法待核",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第24项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态",
+      "note": "旧分册第3章题名为环己酮，不能依前言判定已覆盖。"
+    },
+    {
+      "old": "GBZ/T 160.58-2004",
+      "analyte": "环氧乙烷",
+      "old_locator": "第3、4章",
+      "old_method": "直接进样和热解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.58-2004",
+      "analyte": "环氧丙烷",
+      "old_locator": "第3章",
+      "old_method": "直接进样气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.58-2004",
+      "analyte": "环氧氯丙烷",
+      "old_locator": "第3章",
+      "old_method": "直接进样气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.59-2004",
+      "analyte": "甲酸",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.112-2017",
+      "new_method": "溶剂解吸顶空气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.59-2004",
+      "analyte": "乙酸",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.112-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.59-2004",
+      "analyte": "丙酸",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.59-2004",
+      "analyte": "丙烯酸",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.59-2004",
+      "analyte": "氯乙酸",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.115-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.59-2004",
+      "analyte": "对苯二甲酸",
+      "old_locator": "第4章",
+      "old_method": "紫外分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.114-2017",
+      "new_method": "溶剂洗脱紫外分光光度",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.59-2004",
+      "analyte": "草酸",
+      "old_locator": "第5章",
+      "old_method": "离子色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.114-2017",
+      "new_method": "溶液吸收离子色谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.61-2004",
+      "analyte": "光气",
+      "old_locator": "第3章",
+      "old_method": "紫外分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.62-2004",
+      "analyte": "二甲基甲酰胺",
+      "old_locator": "第3章",
+      "old_method": "溶液采集气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.62-2004",
+      "analyte": "二甲基乙酰胺",
+      "old_locator": "第3章",
+      "old_method": "溶液采集气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.62-2004",
+      "analyte": "丙烯酰胺",
+      "old_locator": "第3章",
+      "old_method": "溶液采集气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.63-2007",
+      "analyte": "甲酸甲酯",
+      "old_locator": "第3章表1",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.122-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.63-2007",
+      "analyte": "甲酸乙酯",
+      "old_locator": "第3章表1",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.122-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.63-2007",
+      "analyte": "乙酸甲酯",
+      "old_locator": "第3章表1",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第26项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.63-2007",
+      "analyte": "乙酸丙酯",
+      "old_locator": "第3章表1",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第28项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.63-2007",
+      "analyte": "乙酸丁酯",
+      "old_locator": "第3章表1",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第29项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.63-2007",
+      "analyte": "乙酸戊酯",
+      "old_locator": "第3章表1",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第31项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.63-2007",
+      "analyte": "乙酸乙酯",
+      "old_locator": "第3章表1及第4章（PDF 第5页）",
+      "old_method": "溶剂解吸、无泵型采样气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第27项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态",
+      "note": "300.59 使用质谱检测，未明示代替旧分册。须核样品状态、采样方式和仪器。300.122、300.126 不能据作乙酸乙酯方法。"
+    },
+    {
+      "old": "GBZ/T 160.63-2007",
+      "analyte": "1,4-丁内酯",
+      "old_locator": "第3章表1",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.63-2007",
+      "analyte": "硫酸二甲酯",
+      "old_locator": "第5章",
+      "old_method": "高效液相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.126-2017",
+      "new_method": "溶剂解吸高效液相色谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.63-2007",
+      "analyte": "乙酸异丁酯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第30项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.63-2007",
+      "analyte": "乙酸异戊酯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第32项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "丙烯酸甲酯",
+      "old_locator": "第3、4章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.127-2017",
+      "new_method": "溶剂解吸和热解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "丙烯酸甲酯",
+      "old_locator": "第3、4章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第33项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "丙烯酸乙酯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.127-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "按表1核对异构体。"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "丙烯酸乙酯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第34项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "丙烯酸丙酯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.127-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "按表1核对异构体。"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "丙烯酸丙酯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第35项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "丙烯酸丁酯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.127-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "按表1核对异构体。"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "丙烯酸丁酯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.59-2017",
+      "new_method": "蒸气态挥发性有机物的溶剂解吸气相色谱质谱（表1第36项）",
+      "new_locator": "第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "丙烯酸戊酯",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.127-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "按表1核对异构体。"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "乙酸乙烯酯",
+      "old_locator": "第4章",
+      "old_method": "热解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "甲基丙烯酸甲酯",
+      "old_locator": "第5章",
+      "old_method": "直接进样气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.128-2018",
+      "new_method": "直接进样气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新分册前言明确代替原第5章。"
+    },
+    {
+      "old": "GBZ/T 160.64-2004",
+      "analyte": "甲基丙烯酸缩水甘油酯",
+      "old_locator": "第6章",
+      "old_method": "溶液采集气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.128-2018",
+      "new_method": "溶液吸收气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新版表1给出别名甲基丙烯酸环氧丙酯。前言直接指向原第5章，未明确代替原第6章。"
+    },
+    {
+      "old": "GBZ/T 160.67-2004",
+      "analyte": "甲苯二异氰酸酯",
+      "old_locator": "第3章",
+      "old_method": "溶液采集气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.132-2017",
+      "new_method": "溶液吸收气相色谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.67-2004",
+      "analyte": "甲苯二异氰酸酯",
+      "old_locator": "第3章",
+      "old_method": "溶液采集气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.163-2018",
+      "new_method": "浸渍滤纸采集高效液相色谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.67-2004",
+      "analyte": "二苯基甲烷二异氰酸酯",
+      "old_locator": "第3、4章",
+      "old_method": "溶液采集气相色谱和盐酸萘乙二胺分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.132-2017",
+      "new_method": "溶液吸收气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "note": "新前言删除该物质分光光度法。"
+    },
+    {
+      "old": "GBZ/T 160.67-2004",
+      "analyte": "二苯基甲烷二异氰酸酯",
+      "old_locator": "第3、4章",
+      "old_method": "溶液采集气相色谱和盐酸萘乙二胺分光光度",
+      "relation": "overlap",
+      "new": "GBZ/T 300.164-2018",
+      "new_method": "浸渍滤纸采集高效液相色谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.67-2004",
+      "analyte": "异佛尔酮二异氰酸酯",
+      "old_locator": "第5章",
+      "old_method": "高效液相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.132-2017",
+      "new_method": "溶剂洗脱高效液相色谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.67-2004",
+      "analyte": "多次甲基多苯基二异氰酸酯",
+      "old_locator": "第4章",
+      "old_method": "盐酸萘乙二胺分光光度",
+      "relation": "no_replacement",
+      "note": "300.132 第1章未列 PMPPI。"
+    },
+    {
+      "old": "GBZ/T 160.69-2004",
+      "analyte": "三甲胺",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.136-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.69-2004",
+      "analyte": "二乙胺",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.136-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.69-2004",
+      "analyte": "三乙胺",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.136-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.69-2004",
+      "analyte": "乙胺",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.137-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.69-2004",
+      "analyte": "乙二胺",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.137-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.69-2004",
+      "analyte": "环己胺",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.137-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.69-2004",
+      "analyte": "正丁胺",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.71-2004",
+      "analyte": "肼",
+      "old_locator": "第3、4章",
+      "old_method": "溶剂解吸气相色谱和对二甲氨基苯甲醛分光光度",
+      "relation": "replaced",
+      "new": "GBZ/T 300.140-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新前言删除分光光度法。"
+    },
+    {
+      "old": "GBZ/T 160.71-2004",
+      "analyte": "甲基肼",
+      "old_locator": "第3、4章",
+      "old_method": "溶剂解吸气相色谱和对二甲氨基苯甲醛分光光度",
+      "relation": "replaced",
+      "new": "GBZ/T 300.140-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新前言删除分光光度法。"
+    },
+    {
+      "old": "GBZ/T 160.71-2004",
+      "analyte": "偏二甲基肼",
+      "old_locator": "第3、5章",
+      "old_method": "溶剂解吸气相色谱和氨基亚铁氰化钠分光光度",
+      "relation": "replaced",
+      "new": "GBZ/T 300.140-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "新前言删除分光光度法。"
+    },
+    {
+      "old": "GBZ/T 160.72-2004",
+      "analyte": "苯胺",
+      "old_locator": "第3、4章",
+      "old_method": "溶剂解吸气相色谱和高效液相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.72-2004",
+      "analyte": "N-甲基苯胺",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.72-2004",
+      "analyte": "N,N-二甲基苯胺",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.72-2004",
+      "analyte": "苄基氰",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "overlap",
+      "new": "GBZ/T 300.134-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "note": "新前言指向160.68，未明示代替160.72。"
+    },
+    {
+      "old": "GBZ/T 160.72-2004",
+      "analyte": "三氯苯胺",
+      "old_locator": "第5章",
+      "old_method": "吸收液采集气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.142-2017",
+      "new_method": "溶液吸收气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态和气溶胶态"
+    },
+    {
+      "old": "GBZ/T 160.72-2004",
+      "analyte": "对硝基苯胺",
+      "old_locator": "第4、6章",
+      "old_method": "高效液相色谱和紫外分光光度",
+      "relation": "partial",
+      "new": "GBZ/T 300.143-2017",
+      "new_method": "溶剂解吸气相色谱、高效液相色谱、紫外分光光度",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.73-2004",
+      "analyte": "氯化苦",
+      "old_locator": "第3章",
+      "old_method": "盐酸萘乙二胺分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.74-2004",
+      "analyte": "硝基苯",
+      "old_locator": "第3、4、5章",
+      "old_method": "毛细管柱及填充柱气相色谱、分光光度",
+      "relation": "replaced",
+      "new": "GBZ/T 300.146-2017",
+      "new_method": "气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "note": "新前言删去分光光度法。"
+    },
+    {
+      "old": "GBZ/T 160.74-2004",
+      "analyte": "二硝基苯",
+      "old_locator": "第3、4、5章",
+      "old_method": "毛细管柱及填充柱气相色谱、分光光度",
+      "relation": "replaced",
+      "new": "GBZ/T 300.146-2017",
+      "new_method": "气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "note": "新前言删去分光光度法。"
+    },
+    {
+      "old": "GBZ/T 160.74-2004",
+      "analyte": "一硝基氯苯",
+      "old_locator": "第3、5章",
+      "old_method": "毛细管柱气相色谱、分光光度",
+      "relation": "replaced",
+      "new": "GBZ/T 300.146-2017",
+      "new_method": "气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "note": "新前言删去分光光度法。"
+    },
+    {
+      "old": "GBZ/T 160.74-2004",
+      "analyte": "二硝基氯苯",
+      "old_locator": "第3、5章",
+      "old_method": "毛细管柱气相色谱、分光光度",
+      "relation": "replaced",
+      "new": "GBZ/T 300.146-2017",
+      "new_method": "气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "note": "新前言删去分光光度法。"
+    },
+    {
+      "old": "GBZ/T 160.74-2004",
+      "analyte": "二硝基甲苯",
+      "old_locator": "第3、5章",
+      "old_method": "毛细管柱气相色谱、分光光度",
+      "relation": "replaced",
+      "new": "GBZ/T 300.146-2017",
+      "new_method": "气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "note": "新前言删去分光光度法。"
+    },
+    {
+      "old": "GBZ/T 160.74-2004",
+      "analyte": "一硝基甲苯",
+      "old_locator": "第3章",
+      "old_method": "毛细管柱气相色谱",
+      "relation": "replaced",
+      "new": "GBZ/T 300.146-2017",
+      "new_method": "气相色谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.74-2004",
+      "analyte": "三硝基甲苯",
+      "old_locator": "第3、4章",
+      "old_method": "毛细管柱和填充柱气相色谱",
+      "relation": "replaced",
+      "new": "GBZ/T 300.146-2017",
+      "new_method": "气相色谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.75-2004",
+      "analyte": "四氢呋喃",
+      "old_locator": "第3、4章",
+      "old_method": "溶剂解吸和热解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.75-2004",
+      "analyte": "吡啶",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement",
+      "note": "300.166 的目标物是2-氨基吡啶。"
+    },
+    {
+      "old": "GBZ/T 160.75-2004",
+      "analyte": "呋喃",
+      "old_locator": "第4章",
+      "old_method": "热解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "杀螟松",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.149-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "倍硫磷",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.149-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "亚胺硫磷",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.149-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "甲基对硫磷",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.149-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "敌敌畏",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.150-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态和气溶胶态"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "甲拌磷",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.150-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态和气溶胶态"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "对硫磷",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.150-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态和气溶胶态"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "久效磷",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.151-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "旧版氧化乐果与新版氧乐果英文名均为 Omethoate，须与乐果区分。"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "氧乐果",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.151-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "旧版氧化乐果与新版氧乐果英文名均为 Omethoate，须与乐果区分。"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "异稻瘟净",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "partial",
+      "new": "GBZ/T 300.151-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态",
+      "note": "旧版氧化乐果与新版氧乐果英文名均为 Omethoate，须与乐果区分。"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "乐果",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "乙酰甲胺磷",
+      "old_locator": "前言",
+      "old_method": "仅核及前言，正文专项方法待核",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "敌百虫",
+      "old_locator": "第4章",
+      "old_method": "二硝基苯肼分光光度",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "磷胺",
+      "old_locator": "第5章",
+      "old_method": "酶化学",
+      "relation": "partial",
+      "new": "GBZ/T 300.153-2017",
+      "new_method": "溶液吸收酶化学",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态和雾态"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "内吸磷",
+      "old_locator": "第5章",
+      "old_method": "酶化学",
+      "relation": "partial",
+      "new": "GBZ/T 300.153-2017",
+      "new_method": "溶液吸收酶化学",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态和雾态"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "甲基内吸磷",
+      "old_locator": "第5章",
+      "old_method": "酶化学",
+      "relation": "partial",
+      "new": "GBZ/T 300.153-2017",
+      "new_method": "溶液吸收酶化学",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态和雾态"
+    },
+    {
+      "old": "GBZ/T 160.76-2004",
+      "analyte": "马拉硫磷",
+      "old_locator": "第5章",
+      "old_method": "酶化学",
+      "relation": "partial",
+      "new": "GBZ/T 300.153-2017",
+      "new_method": "溶液吸收酶化学",
+      "new_locator": "前言、第1章及表1",
+      "phase": "蒸气态和雾态"
+    },
+    {
+      "old": "GBZ/T 160.77-2004",
+      "analyte": "六六六",
+      "old_locator": "第3章",
+      "old_method": "溶剂洗脱气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.77-2004",
+      "analyte": "滴滴涕",
+      "old_locator": "第3章",
+      "old_method": "溶剂洗脱气相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.78-2007",
+      "analyte": "溴氰菊酯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱和高效液相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.78-2007",
+      "analyte": "氰戊菊酯",
+      "old_locator": "前言、第1章",
+      "old_method": "溶剂解吸气相色谱和高效液相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.78-2007",
+      "analyte": "氯氰菊酯",
+      "old_locator": "前言、第1章",
+      "old_method": "高效液相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.79-2004",
+      "analyte": "可的松",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸高效液相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.79-2004",
+      "analyte": "炔诺孕酮",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸高效液相色谱",
+      "relation": "no_replacement"
+    },
+    {
+      "old": "GBZ/T 160.80-2004",
+      "analyte": "硝化甘油",
+      "old_locator": "第3章",
+      "old_method": "溶剂解吸气相色谱",
+      "relation": "replaced",
+      "new": "GBZ/T 300.159-2017",
+      "new_method": "溶剂解吸气相色谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.80-2004",
+      "analyte": "硝基胍",
+      "old_locator": "第4、5章",
+      "old_method": "高效液相色谱、紫外分光光度",
+      "relation": "replaced",
+      "new": "GBZ/T 300.159-2017",
+      "new_method": "溶剂洗脱高效液相色谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.80-2004",
+      "analyte": "黑索金",
+      "old_locator": "第6章",
+      "old_method": "变色酸分光光度",
+      "relation": "replaced",
+      "new": "GBZ/T 300.159-2017",
+      "new_method": "溶剂洗脱高效液相色谱",
+      "new_locator": "前言、第1章及表1"
+    },
+    {
+      "old": "GBZ/T 160.80-2004",
+      "analyte": "奥克托今",
+      "old_locator": "第7、8章",
+      "old_method": "盐酸萘乙二胺分光光度和示波极谱",
+      "relation": "replaced",
+      "new": "GBZ/T 300.159-2017",
+      "new_method": "溶剂洗脱盐酸萘乙二胺分光光度",
+      "new_locator": "前言、第1章及表1"
+    }
+  ]
+}

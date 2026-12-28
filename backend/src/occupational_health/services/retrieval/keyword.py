@@ -159,8 +159,15 @@ class KeywordRetriever:
                     expr = re.sub("℃$|°C$", "(?:℃|°C)", expr)
                 conditions.append(column.regexp_match(r"(^|[^0-9.])" + expr + r"(?![0-9])"))
             if subject:
+                # A Han-only name has no case variants. Avoid lower() on each large
+                # OCR table while retaining case-insensitive lookup for other names.
+                contains = (
+                    column.contains
+                    if all(_CJK.fullmatch(c) for c in subject)
+                    else column.icontains
+                )
                 conditions.append(
-                    (Chunk.block_type == "table") & column.icontains(subject, autoescape=True)
+                    (Chunk.block_type == "table") & contains(subject, autoescape=True)
                 )
         stmt = (
             select(Chunk.id, column)

@@ -651,6 +651,7 @@ class DocumentService:
         sort: str,
         status: str | None,
         category_id: uuid.UUID | None,
+        as_of: str = "",
     ) -> tuple[list[dict], dict]:
         with SessionLocal() as db:
             statement = select(Document).where(
@@ -670,6 +671,7 @@ class DocumentService:
                 statement.order_by(
                     column.asc() if not sort.startswith("-") else column.desc()
                 )
+                .order_by(Document.id)
                 .offset((page - 1) * page_size)
                 .limit(page_size)
             )
@@ -679,6 +681,18 @@ class DocumentService:
                 self._document_dict(db, document, prefetch)
                 for document in documents
             ]
+            if as_of and items:
+                from occupational_health.services.reporting.catalog import (
+                    assess_version,
+                    load_catalog,
+                )
+
+                records = load_catalog(db, {doc.id for doc in documents})
+                checks = {
+                    str(row["document_id"]): assess_version(row, as_of) for row in records
+                }
+                for item in items:
+                    item["version_check"] = checks.get(item["id"])
             return items, self._list_meta(total or 0, page, page_size)
 
     def update_metadata(

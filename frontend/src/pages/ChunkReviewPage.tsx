@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Alert,
@@ -32,8 +32,48 @@ function formatTime(value: string) {
 
 export function ChunkReviewPage() {
   const [searchParams] = useSearchParams();
+  const fromUrl = searchParams.get('job');
+  return <JobQueue key={fromUrl} fromUrl={fromUrl} />;
+}
+
+function JobQueue({ fromUrl }: { fromUrl: string | null }) {
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [choice, setChoice] = useState(fromUrl);
+  const [receipt, setReceipt] = useState('');
+
+  useEffect(() => subscribePendingJobs((next) => {
+    setJobs(next);
+    // An initial empty cache must not discard a deep link before the first poll.
+    if (next.length) {
+      setChoice((id) => next.some((job) => job.id === id) ? id : next[0]!.id);
+    }
+  }), []);
+
+  const selectedId = jobs.find((job) => job.id === choice)?.id ?? jobs[0]?.id ?? null;
+  function select(id: string) {
+    setReceipt('');
+    setChoice(id);
+  }
+  function complete(id: string, message: string) {
+    setReceipt(message);
+    setJobs((current) => current.filter((job) => job.id !== id));
+    void refreshPendingJobs();
+  }
+
+  // The editor, draft text, pending requests and open preview all belong to one job.
+  return (
+    <ReviewWorkspace key={selectedId} jobs={jobs} selectedId={selectedId}
+      select={select} complete={complete} receipt={receipt} />
+  );
+}
+
+function ReviewWorkspace({ jobs, selectedId, select, complete, receipt }: {
+  jobs: Job[];
+  selectedId: string | null;
+  select: (id: string) => void;
+  complete: (id: string, message: string) => void;
+  receipt: string;
+}) {
   const [review, setReview] = useState<ChunkReview | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
@@ -47,35 +87,13 @@ export function ChunkReviewPage() {
     html: string | null;
   } | null>(null);
 
-  const refreshJobs = useCallback(() => refreshPendingJobs(), []);
-
-  useEffect(() => subscribePendingJobs(setJobs), []);
-
   useEffect(() => {
-    const fromUrl = searchParams.get('job');
-    if (fromUrl && !selectedId) {
-      setSelectedId(fromUrl);
-    } else if (!selectedId && jobs[0]) {
-      setSelectedId(jobs[0].id);
-    }
-  }, [jobs, searchParams, selectedId]);
-
-  useEffect(() => {
-    if (selectedId && jobs.length > 0 && !jobs.some((job) => job.id === selectedId)) {
-      const first = jobs[0];
-      if (first) setSelectedId(first.id);
-    }
-  }, [jobs, selectedId]);
-
-  useEffect(() => {
-    if (!selectedId) {
-      setReview(null);
-      return;
-    }
+    if (!selectedId) return;
     let active = true;
     void getChunks(selectedId)
       .then((response) => {
         if (!active) return;
+        if (response.data.job.id !== selectedId) throw new Error('任务与返回的切分内容不一致');
         setReview(response.data);
         setDrafts(
           Object.fromEntries(response.data.items.map((item) => [item.id, item.text])),
@@ -210,9 +228,7 @@ export function ChunkReviewPage() {
     setNotice('');
     try {
       const response = await confirmChunks(selectedId);
-      setNotice(`已确认 ${response.data.chunk_count} 个切分块，正在向量化入库`);
-      setSelectedId(null);
-      await refreshJobs();
+      complete(selectedId, `已确认 ${response.data.chunk_count} 个切分块，正在向量化入库`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '确认失败');
     } finally {
@@ -228,9 +244,7 @@ export function ChunkReviewPage() {
     setNotice('');
     try {
       await cancelJob(selectedId);
-      setNotice('已取消该任务，切分结果未入库');
-      setSelectedId(null);
-      await refreshJobs();
+      complete(selectedId, '已取消该任务，切分结果未入库');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '取消失败');
     } finally {
@@ -260,7 +274,7 @@ export function ChunkReviewPage() {
       />
 
       {error && <Alert tone="danger">{error}</Alert>}
-      {notice && <Alert tone="info">{notice}</Alert>}
+      {(notice || receipt) && <Alert tone="info">{notice || receipt}</Alert>}
 
       <CardGrid>
         <CardStack span={4}>
@@ -279,7 +293,8 @@ export function ChunkReviewPage() {
                   <li key={job.id}>
                     <button
                       className={`document-item${selectedId === job.id ? ' is-active' : ''}`}
-                      onClick={() => { setSelectedId(job.id); setNotice(''); }}
+                      disabled={busy}
+                      onClick={() => { select(job.id); setNotice(''); }}
                     >
                       <span className="document-item-head">
                         <strong>{jobDisplayName(job)}</strong>
@@ -326,7 +341,9 @@ export function ChunkReviewPage() {
             ) : undefined
           }
         >
-          {!review ? (
+          {selectedId && !review ? (
+            !error && <p role="status">正在载入切分内容…</p>
+          ) : !review ? (
             <EmptyState title="未选择任务">从左侧选择一个待确认任务查看切分内容。</EmptyState>
           ) : review.items.length === 0 ? (
             <EmptyState title="没有切分块">请返回文档列表重新处理该文件。</EmptyState>

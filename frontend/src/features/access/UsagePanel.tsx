@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert } from '../../components/ui';
 import {
   getClientUsage,
@@ -121,37 +121,56 @@ export function UsagePanel() {
   const [overview, setOverview] = useState<UsageOverview | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<ClientUsage | null>(null);
-  const [error, setError] = useState('');
+  const [overviewError, setOverviewError] = useState('');
+  const [detailError, setDetailError] = useState('');
 
-  const load = useCallback(async () => {
-    const response = await getUsageOverview(days);
-    setOverview(response.data);
+  useEffect(() => {
+    let active = true;
+    void getUsageOverview(days)
+      .then((response) => {
+        if (active) setOverview(response.data);
+      })
+      .catch((caught: unknown) => {
+        if (active) setOverviewError(caught instanceof Error ? caught.message : '加载用量失败');
+      });
+    return () => {
+      active = false;
+    };
   }, [days]);
 
   useEffect(() => {
-    void load().catch((caught) =>
-      setError(caught instanceof Error ? caught.message : '加载用量失败'),
-    );
-  }, [load]);
-
-  useEffect(() => {
-    if (!selected) {
-      setDetail(null);
-      return;
-    }
+    if (!selected) return;
     let active = true;
     void getClientUsage(selected, days)
       .then((response) => {
         if (active) setDetail(response.data);
       })
-      .catch((caught) => {
-        if (active) setError(caught instanceof Error ? caught.message : '加载明细失败');
+      .catch((caught: unknown) => {
+        if (active) setDetailError(caught instanceof Error ? caught.message : '加载明细失败');
       });
     return () => {
       active = false;
     };
   }, [selected, days]);
 
+  function selectClient(id: string | null) {
+    if (id === selected) return;
+    setDetail(null);
+    setDetailError('');
+    setSelected(id);
+  }
+
+  function changeDays(value: number) {
+    if (value === days) return;
+    setOverview(null);
+    setOverviewError('');
+    setDetail(null);
+    setDetailError('');
+    setDays(value);
+  }
+
+  const ready = selected ? !!detail : !!overview;
+  const error = selected ? detailError : overviewError;
   const clients = overview?.clients ?? [];
   const totalCalls = clients.reduce((sum, row) => sum + row.calls, 0);
   const weightedMs = clients.reduce((sum, row) => sum + row.avg_ms * row.calls, 0);
@@ -163,32 +182,39 @@ export function UsagePanel() {
 
   return (
     <div className="access-panel">
-      {error && <Alert tone="danger">{error}</Alert>}
+      {overviewError && <Alert tone="danger">{overviewError}</Alert>}
+      {detailError && <Alert tone="danger">{detailError}</Alert>}
 
       <div className="usage-toolbar">
         <label className="field">
           <span>统计范围</span>
-          <select value={days} onChange={(event) => setDays(Number(event.target.value))}>
+          <select value={days} onChange={(event) => changeDays(Number(event.target.value))}>
             <option value={7}>最近 7 天</option>
             <option value={14}>最近 14 天</option>
             <option value={30}>最近 30 天</option>
           </select>
         </label>
-        <div className="usage-metrics">
-          <span>调用 {detail?.calls ?? totalCalls} 次</span>
-          <span>平均 {detail?.avg_ms ?? averageMs} ms</span>
-          {detail && <span>P95 {detail.p95_ms} ms</span>}
-          {detail && <span>命中率 {detail.success_rate}%</span>}
-          {detail && <span>降级 {detail.degraded} 次</span>}
-        </div>
+        {ready && (
+          <div className="usage-metrics">
+            <span>调用 {detail?.calls ?? totalCalls} 次</span>
+            <span>平均 {detail?.avg_ms ?? averageMs} ms</span>
+            {detail && <span>P95 {detail.p95_ms} ms</span>}
+            {detail && <span>命中率 {detail.success_rate}%</span>}
+            {detail && <span>降级 {detail.degraded} 次</span>}
+          </div>
+        )}
         {selected && (
-          <button type="button" className="link-button" onClick={() => setSelected(null)}>
+          <button type="button" className="link-button" onClick={() => selectClient(null)}>
             返回全部
           </button>
         )}
       </div>
 
-      <TrendChart points={chartPoints} caption={chartCaption} />
+      {ready ? (
+        <TrendChart points={chartPoints} caption={chartCaption} />
+      ) : (
+        !error && <p role="status">正在加载用量…</p>
+      )}
 
       <div className="access-table-wrap">
         <table className="access-table">
@@ -202,7 +228,7 @@ export function UsagePanel() {
             </tr>
           </thead>
           <tbody>
-            {clients.length === 0 && (
+            {overview && clients.length === 0 && (
               <tr>
                 <td colSpan={5} className="hint">
                   还没有接入方
@@ -213,7 +239,7 @@ export function UsagePanel() {
               <tr
                 key={row.client_id}
                 className={selected === row.client_id ? 'is-selected' : undefined}
-                onClick={() => setSelected(row.client_id)}
+                onClick={() => selectClient(row.client_id)}
               >
                 <td>
                   <strong>{row.name}</strong>

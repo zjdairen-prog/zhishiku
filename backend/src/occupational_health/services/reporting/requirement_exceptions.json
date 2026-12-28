@@ -1,0 +1,788 @@
+{
+  "held": {
+    "WS/T 764-2012": {
+      "number": "WS 764-2012",
+      "original_sha256": "d4d3b08426db58bc218ba703170faf7951fb2724318286ff26bf45f7b4b03f9a",
+      "reference": "https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/202012/t20201207_374230.shtml",
+      "source": "https://www.mem.gov.cn/gk/gwgg/agwzlfl/gg_01/201203/W020171101558127036930.PDF",
+      "note": "原件封面AQ 4217-2012，第3页第1条核实适用范围。应急〔2020〕25号附件第64项自2020-03-16调整为WS 764-2012。原件号AQ 4217-2012，公布转号为WS 764-2012。明细表列WS/T 764-2012，未检出转推荐公告，须复核编号及性质。",
+      "state": "review"
+    },
+    "WS/T 265-2006": {
+      "number": "WS/T 265-2006",
+      "original_sha256": "efb4eb003b9bb3cf640cad9c03dba4173703ee52d91f5ece514ca9f84025bd76",
+      "reference": "https://www.chinacdc.cn/jkyj/hjwsyzdkz/bzxg/202109/t20210914_295949.html",
+      "source": "https://www.chinacdc.cn/jkyj/hjwsyzdkz/bzxg/202109/W020210914806692115878.pdf",
+      "note": "中国疾控中心所载原件，第3页核对第1条、标准编号及实施日期。官方PDF有交叉引用表异常，虽可逐页渲染，仍暂列待核。收入中国疾控中心职业病诊断标准目录，另见GBZ 2.1-2019附录B。判定前须核对附录、修改单、适用条件及采样时间。扫描件检索需核对OCR。已核行业标准备案平台登记状态为现行。",
+      "state": "review"
+    },
+    "WS/T 267-2006": {
+      "number": "WS/T 267-2006",
+      "original_sha256": "5ec8dcea2e9bcee95deaab34bf877cb8818a14663940c4d165e6506906e71ab5",
+      "reference": "https://www.chinacdc.cn/jkyj/hjwsyzdkz/bzxg/202109/t20210914_295949.html",
+      "source": "https://www.chinacdc.cn/jkyj/hjwsyzdkz/bzxg/202109/W020210914806692214811.pdf",
+      "note": "中国疾控中心所载原件，第3页核对第1条、标准编号及实施日期。官方PDF有交叉引用表异常，虽可逐页渲染，仍暂列待核。收入中国疾控中心职业病诊断标准目录，另见GBZ 2.1-2019附录B。判定前须核对附录、修改单、适用条件及采样时间。扫描件检索需核对OCR。已核行业标准备案平台登记状态为现行。",
+      "state": "review"
+    },
+    "GBZ/T 160.10-2004": {
+      "number": "GBZ/T 160.10-2004",
+      "original_sha256": "d9b2152c502c10c9bcd53e0da196d64dd2c93ef1ad0c7e38c62c1df436ca235e",
+      "reference": "https://www.nhc.gov.cn/wjw/pyl/201412/226fc99eda7b44ca808df7ca6c3e23a8.shtml",
+      "source": "https://www.niohp.net.cn/sndt/202511/W020251128701150454658.pdf",
+      "note": "官方附件从前言起，编号及题名见第1、2页。实施日期据国家卫生健康委标准页。300.15 封面、前言明确代替，删去氢化物原子吸收光谱法及微分电位溶出法。气溶胶态铅另见 300.33 表1。仅供追溯，2018-05-01起按新分册核对。",
+      "state": "historical"
+    },
+    "GBZ/T 160.30-2004": {
+      "number": "GBZ/T 160.30-2004",
+      "original_sha256": "afb8b292d172b8c781320e688565ca596f185021aeaba42e50bf14fbd89c70e0",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://www.niohp.net.cn/sndt/202511/W020251128701150593063.pdf",
+      "note": "原件封面及第3页第1章已核。正文题名简写为“磷及其化合物”，第1章限定无机含磷化合物。五氧化二磷、五硫化二磷见 300.45，三氯化磷、三氯硫磷见 300.46。黄磷、磷化氢需单查。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.42-2007": {
+      "number": "GBZ/T 160.42-2007",
+      "original_sha256": "b76d847ba3262dec69f6ad95fec65bf28cea4a2990c54396dacd3aba02181c9a",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701150772611.pdf",
+      "note": "原件封面及第3页第1章已核。苯、甲苯、二甲苯、乙苯查 300.66，苯乙烯、二乙烯基苯查 300.68。对-特丁基甲苯另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.45-2007": {
+      "number": "GBZ/T 160.45-2007",
+      "original_sha256": "87023d91921e4fca610b79a846945f762c0d79f85985c56d4e8a32d53c6e3d87",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701150908812.pdf",
+      "note": "原件封面及第3页第1章已核。300.73 虽标代替，其第1章仅列氯甲烷、二氯甲烷、三氯甲烷、四氯化碳。1,2-二氯乙烷另见 300.59 表1。其他物质另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.46-2004": {
+      "number": "GBZ/T 160.46-2004",
+      "original_sha256": "df77e21f2a4e2465c5d3e1e81ab5d9468cbc75b418769c7ee0dd3bbb3551d63f",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151033332.pdf",
+      "note": "原件封面及第3页第1章已核。四氟乙烯、六氟丙烯查 300.77。氯乙烯、二氯乙烯、三氯乙烯和四氯乙烯查 300.78。氯丙烯、二氯丙烯查 300.80。氯丁二烯另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.47-2004": {
+      "number": "GBZ/T 160.47-2004",
+      "original_sha256": "31687682b5374f8291a90eee0645570822bd0f37766cfe81d8f29143ce2ef863",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://www.niohp.net.cn/sndt/202511/W020251128701151049842.pdf",
+      "note": "原件封面及第3页第1章已核。氯苯、二氯苯、1,2,4-三氯苯查 300.81。苄基氯、对氯甲苯查 300.82。溴苯查 300.83。邻氯苯乙烯另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.48-2007": {
+      "number": "GBZ/T 160.48-2007",
+      "original_sha256": "d6997f6b36ee9fe9914c004b18de2b85419c51257b3ec51d20ee506b09bfa2fd",
+      "reference": "https://www.chinacdc.cn/jkyj/hjwsyzdkz/bzxg/202109/W020210914806705070953.pdf#page=7",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151053239.pdf",
+      "note": "原件封面及第3页第1章已核。第1章未列乙醇。PDF 第7页 4.7.3 中乙醇为甲醇测定的共存物，禁止据此认定可测乙醇。300.84、300.85 封面指向旧2004版，300.86、300.88 明列部分代替2007版，另核 300.97 对1-甲氧基-2-丙醇的规定。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.51-2007": {
+      "number": "GBZ/T 160.51-2007",
+      "original_sha256": "97018bafe25ac1c1b8038e60bef25b4ea236a53356f51e0f9c386171d64de97b",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151179410.pdf",
+      "note": "原件封面及第3页第1章已核。五氯酚和五氯酚钠查 300.93，其前言说明由原件分出。间苯二酚查 300.110，其前言指明代替原件第5章。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.53-2004": {
+      "number": "GBZ/T 160.53-2004",
+      "original_sha256": "1bc0d6a008f425f768bdb7fdb07ae08901b77adc660bad7409d45d970482326f",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151335331.pdf",
+      "note": "原件封面及第3页第1章已核。300.59 表1第37项列苯基醚。新法与旧法的适用关系待核，氨基苯甲醚单查。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.54-2007": {
+      "number": "GBZ/T 160.54-2007",
+      "original_sha256": "713c9c9e88a36a3fdd439ee83d0766df89505076756dada6dfd8a42d28164903",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151383717.pdf",
+      "note": "原件封面及第3页第1章已核。甲醛、乙醛查 300.99，糠醛查 300.100，三氯乙醛查 300.101。异丁醛须核对异构体。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.55-2007": {
+      "number": "GBZ/T 160.55-2007",
+      "original_sha256": "67fa43f01eead5b91c275794c4fb29b6bb51adf7af453e5421e8bcffffcf08ec",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151509241.pdf",
+      "note": "原件封面及第3页第1章已核。丙酮、丁酮和甲基异丁基甲酮查 300.103。二乙基甲酮、2-己酮和二异丁基甲酮查 300.104。异佛尔酮另见 300.59 表1。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.56-2004": {
+      "number": "GBZ/T 160.56-2004",
+      "original_sha256": "136771128e2717a213ae431d07430cb01a7b508044dae6bf6f8571e8bd50ba6c",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701151655937.pdf",
+      "note": "原件封面及第3页第1章已核。300.59 表1第24、25项列异佛尔酮、环己酮。该分册未直接标示代替关系。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.59-2004": {
+      "number": "GBZ/T 160.59-2004",
+      "original_sha256": "5b68a676bac83579d7c720652f94cdf0d2eebfcdd2c816f211fa4bcfb15df458",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://www.niohp.net.cn/sndt/202511/W020251128701151738621.pdf",
+      "note": "原件封面及第3页第1章已核。甲酸、乙酸查 300.112，草酸查 300.114，氯乙酸查 300.115。丙酸、丙烯酸另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.63-2007": {
+      "number": "GBZ/T 160.63-2007",
+      "original_sha256": "8778dd51c57e7a1a5ae99b97ad8b123f5e370d3b589f5008189b67ba1c3e1bc1",
+      "reference": "https://www.nhc.gov.cn/wjw/pyl/200707/38995/files/1739779735218_79752.pdf#page=5",
+      "source": "https://www.niohp.net.cn/sndt/202511/W020251128701151882976.pdf",
+      "note": "原件封面及第3页第1章已核。第1章列乙酸乙酯。第3章溶剂解吸法表1及第4章无泵型采样法见 PDF 第5页。300.59 表1第27项另列乙酸乙酯蒸气的色谱质谱法，未明示代替旧法，引用前需核方法、样品状态和日期。甲酸甲酯、甲酸乙酯查 300.122，硫酸二甲酯查 300.126。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.64-2004": {
+      "number": "GBZ/T 160.64-2004",
+      "original_sha256": "fe700833694027377c5ac91536ce8c28c51bd0d78ea322c6043789e274c2ab08",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://www.niohp.net.cn/sndt/202511/W020251128701152003155.pdf",
+      "note": "原件封面及第3页第1章已核。300.127 封面标代替，范围为所列丙烯酸酯。300.128 明列原第5章甲基丙烯酸甲酯方法。乙酸乙烯酯另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.67-2004": {
+      "number": "GBZ/T 160.67-2004",
+      "original_sha256": "655b8408d718e9a9856164f760035245c53f19dae66d676950fb3b940c2e273f",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701152089062.pdf",
+      "note": "原件封面及第3页第1章已核。300.132 封面标代替，前言说明分出，适用范围是 TDI、MDI、IPDI。另核 300.163、300.164。PMPPI 未见于上述三份第1章。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.69-2004": {
+      "number": "GBZ/T 160.69-2004",
+      "original_sha256": "b7b7c96c5c79c12d783244c0ea5df7da35562a17a624038368ea8f1799be2665",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://www.niohp.net.cn/sndt/202511/W020251128701152125733.pdf",
+      "note": "原件封面及第3页第1章已核。三甲胺、二乙胺和三乙胺查 300.136，乙胺、乙二胺和环己胺查 300.137。丁胺另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.71-2004": {
+      "number": "GBZ/T 160.71-2004",
+      "original_sha256": "a8370080803f8af9407f3ed801dabb9be9a8a58131c4fe7d74873670f11e5c10",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://www.niohp.net.cn/sndt/202511/W020251128701152157257.pdf",
+      "note": "原件封面及第3页第1章已核。300.140 封面及前言明示代替，删除分光光度法。仅供追溯，2018-05-01起按新分册核对。",
+      "state": "historical"
+    },
+    "GBZ/T 160.72-2004": {
+      "number": "GBZ/T 160.72-2004",
+      "original_sha256": "e170c3cae5b0f366155b8153e89c9bf79ed1e33930c015267f89fc434b2fb8cf",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://www.niohp.net.cn/sndt/202511/W020251128701152205143.pdf",
+      "note": "原件封面及第3页第1章已核。三氯苯胺查 300.142，对硝基苯胺查 300.143，苄基氰另查 300.134。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.74-2004": {
+      "number": "GBZ/T 160.74-2004",
+      "original_sha256": "d577c24d6c2d3bf54956092fd1d66941c6e5297be140ffac4daadffacd753d8a",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://www.niohp.net.cn/sndt/202511/W020251128701152276917.pdf",
+      "note": "原件封面及第3页第1章已核。300.146 封面及前言明示代替，删除分光光度法。仅供追溯，2018-05-01起按新分册核对。",
+      "state": "historical"
+    },
+    "GBZ/T 160.76-2004": {
+      "number": "GBZ/T 160.76-2004",
+      "original_sha256": "99f8d2591264fc6e3b6a06478188ea3c49da49e348758f4307a68dcda878b375",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701152351029.pdf",
+      "note": "原件封面及第3页第1章已核。按物质分别核 300.149、300.150、300.151 和 300.153。不得将未核对的同类农药一起视为被代替。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "state": "review"
+    },
+    "GBZ/T 160.80-2004": {
+      "number": "GBZ/T 160.80-2004",
+      "original_sha256": "8f3246c0783bb44803417e26703798a3a78bdea2bfea7838cd11683ac4effb54",
+      "reference": "https://niohp.chinacdc.cn/sndt/202511/t20251128_313733.htm",
+      "source": "https://niohp.chinacdc.cn/sndt/202511/W020251128701152539739.pdf",
+      "note": "原件封面及第3页第1章已核。300.159 封面及前言明示代替，四种分析物均列入新分册。仅供追溯，2018-05-01起按新分册核对。",
+      "state": "historical"
+    },
+    "GB/T 18470-2001": {
+      "number": "GB/T 18470-2001",
+      "reference": "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=E5B5346E95B3719F4FEA5A3378F2F770",
+      "note": "目录现行。未在中国疾控中心职业健康国家标准合辑和本地归档找到该原件。国家标准全文公开系统下载需验证码，未取得可核验的完整原件。",
+      "state": "missing"
+    }
+  },
+  "methods": {
+    "GBZ/T 160.10-2004": {
+      "status": "historical",
+      "note": "官方附件从前言起，编号及题名见第1、2页。实施日期据国家卫生健康委标准页。300.15 封面、前言明确代替，删去氢化物原子吸收光谱法及微分电位溶出法。气溶胶态铅另见 300.33 表1。仅供追溯，2018-05-01起按新分册核对。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "d9b2152c502c10c9bcd53e0da196d64dd2c93ef1ad0c7e38c62c1df436ca235e",
+      "check_against": [
+        "GBZ/T 300.15-2017",
+        "GBZ/T 300.33-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128715073398719.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128715073554580.pdf"
+      ],
+      "until": "2018-05-01",
+      "replaced_by": "GBZ/T 300.15-2017"
+    },
+    "GBZ/T 160.30-2004": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。正文题名简写为“磷及其化合物”，第1章限定无机含磷化合物。五氧化二磷、五硫化二磷见 300.45，三氯化磷、三氯硫磷见 300.46。黄磷、磷化氢需单查。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "afb8b292d172b8c781320e688565ca596f185021aeaba42e50bf14fbd89c70e0",
+      "check_against": [
+        "GBZ/T 300.45-2017",
+        "GBZ/T 300.46-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128715073623596.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128715073620925.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.42-2007": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。苯、甲苯、二甲苯、乙苯查 300.66，苯乙烯、二乙烯基苯查 300.68。对-特丁基甲苯另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "b76d847ba3262dec69f6ad95fec65bf28cea4a2990c54396dacd3aba02181c9a",
+      "check_against": [
+        "GBZ/T 300.66-2017",
+        "GBZ/T 300.68-2017",
+        "GBZ/T 300.59-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876637403.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876645515.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876553695.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.45-2007": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。300.73 虽标代替，其第1章仅列氯甲烷、二氯甲烷、三氯甲烷、四氯化碳。1,2-二氯乙烷另见 300.59 表1。其他物质另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "87023d91921e4fca610b79a846945f762c0d79f85985c56d4e8a32d53c6e3d87",
+      "check_against": [
+        "GBZ/T 300.73-2017",
+        "GBZ/T 300.59-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876662872.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876553695.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.46-2004": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。四氟乙烯、六氟丙烯查 300.77。氯乙烯、二氯乙烯、三氯乙烯和四氯乙烯查 300.78。氯丙烯、二氯丙烯查 300.80。氯丁二烯另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "df77e21f2a4e2465c5d3e1e81ab5d9468cbc75b418769c7ee0dd3bbb3551d63f",
+      "check_against": [
+        "GBZ/T 300.77-2017",
+        "GBZ/T 300.78-2017",
+        "GBZ/T 300.80-2017",
+        "GBZ/T 300.59-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876684365.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876696448.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876703061.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876553695.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.47-2004": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。氯苯、二氯苯、1,2,4-三氯苯查 300.81。苄基氯、对氯甲苯查 300.82。溴苯查 300.83。邻氯苯乙烯另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "31687682b5374f8291a90eee0645570822bd0f37766cfe81d8f29143ce2ef863",
+      "check_against": [
+        "GBZ/T 300.81-2017",
+        "GBZ/T 300.82-2017",
+        "GBZ/T 300.83-2017",
+        "GBZ/T 300.59-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876715681.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876723371.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876731888.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876553695.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.48-2007": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。第1章未列乙醇。PDF 第7页 4.7.3 中乙醇为甲醇测定的共存物，禁止据此认定可测乙醇。300.84、300.85 封面指向旧2004版，300.86、300.88 明列部分代替2007版，另核 300.97 对1-甲氧基-2-丙醇的规定。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "d6997f6b36ee9fe9914c004b18de2b85419c51257b3ec51d20ee506b09bfa2fd",
+      "check_against": [
+        "GBZ/T 300.84-2017",
+        "GBZ/T 300.85-2017",
+        "GBZ/T 300.86-2017",
+        "GBZ/T 300.88-2017",
+        "GBZ/T 300.97-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876757514.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876763701.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876778287.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876782223.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876816513.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.49-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。核实待测物与正文的硫醇种类，不得套用于醇类。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "81e1317ee0619aaa614b519f50ce4b453bafe000eddaed2ccbb55eb9ac0db1d8",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.50-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。不据题名中的“乙醇”认定可测乙醇本身。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "684ed187e98df4bc194006bb33cc70f6eb1124b78c46acb3af265f658a2eee2b",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.51-2007": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。五氯酚和五氯酚钠查 300.93，其前言说明由原件分出。间苯二酚查 300.110，其前言指明代替原件第5章。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "97018bafe25ac1c1b8038e60bef25b4ea236a53356f51e0f9c386171d64de97b",
+      "check_against": [
+        "GBZ/T 300.93-2017",
+        "GBZ/T 300.110-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876795543.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876891096.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.52-2007": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。限第1章列明的三种脂肪族醚。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "bd5e27492e700dd04f184d1d5652f84a2b1ade7e2332b6cb9c292f87a3df7760",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.53-2004": {
+      "status": "overlap",
+      "note": "原件封面及第3页第1章已核。300.59 表1第37项列苯基醚。新法与旧法的适用关系待核，氨基苯甲醚单查。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "1bc0d6a008f425f768bdb7fdb07ae08901b77adc660bad7409d45d970482326f",
+      "check_against": [
+        "GBZ/T 300.59-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876553695.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.54-2007": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。甲醛、乙醛查 300.99，糠醛查 300.100，三氯乙醛查 300.101。异丁醛须核对异构体。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "713c9c9e88a36a3fdd439ee83d0766df89505076756dada6dfd8a42d28164903",
+      "check_against": [
+        "GBZ/T 300.99-2017",
+        "GBZ/T 300.100-2018",
+        "GBZ/T 300.101-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876827956.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876839972.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876846356.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.55-2007": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。丙酮、丁酮和甲基异丁基甲酮查 300.103。二乙基甲酮、2-己酮和二异丁基甲酮查 300.104。异佛尔酮另见 300.59 表1。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "67fa43f01eead5b91c275794c4fb29b6bb51adf7af453e5421e8bcffffcf08ec",
+      "check_against": [
+        "GBZ/T 300.103-2017",
+        "GBZ/T 300.104-2017",
+        "GBZ/T 300.59-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876852641.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876870923.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876553695.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.56-2004": {
+      "status": "overlap",
+      "note": "原件封面及第3页第1章已核。300.59 表1第24、25项列异佛尔酮、环己酮。该分册未直接标示代替关系。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "136771128e2717a213ae431d07430cb01a7b508044dae6bf6f8571e8bd50ba6c",
+      "check_against": [
+        "GBZ/T 300.59-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876553695.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.58-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。不同环氧化合物须逐物质核对方法。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "b8b6dcf1ab4b81e1ed44b24c3df886c2873e9b556e59784fe1923cf5b81e0741",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.59-2004": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。甲酸、乙酸查 300.112，草酸查 300.114，氯乙酸查 300.115。丙酸、丙烯酸另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "5b68a676bac83579d7c720652f94cdf0d2eebfcdd2c816f211fa4bcfb15df458",
+      "check_against": [
+        "GBZ/T 300.112-2017",
+        "GBZ/T 300.114-2017",
+        "GBZ/T 300.115-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876902952.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876911804.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876922537.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.61-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。核对正文所列分析物，不依“卤”字泛用于卤代烃。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "741c0e2b6d0670c49fc38992d1be8fcdbcb16287e7761266250636c3e8b849e2",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.62-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。核实具体酰胺与测定方法对应关系。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "27c63b3d65aeae69774a8844a13a08769900a381ed28552d40d3020ad8884e98",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.63-2007": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。第1章列乙酸乙酯。第3章溶剂解吸法表1及第4章无泵型采样法见 PDF 第5页。300.59 表1第27项另列乙酸乙酯蒸气的色谱质谱法，未明示代替旧法，引用前需核方法、样品状态和日期。甲酸甲酯、甲酸乙酯查 300.122，硫酸二甲酯查 300.126。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "8778dd51c57e7a1a5ae99b97ad8b123f5e370d3b589f5008189b67ba1c3e1bc1",
+      "check_against": [
+        "GBZ/T 300.122-2017",
+        "GBZ/T 300.126-2017",
+        "GBZ/T 300.59-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876954085.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876963779.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876553695.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.64-2004": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。300.127 封面标代替，范围为所列丙烯酸酯。300.128 明列原第5章甲基丙烯酸甲酯方法。乙酸乙烯酯另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "fe700833694027377c5ac91536ce8c28c51bd0d78ea322c6043789e274c2ab08",
+      "check_against": [
+        "GBZ/T 300.127-2017",
+        "GBZ/T 300.128-2018",
+        "GBZ/T 300.59-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876972953.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876986434.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729876553695.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.67-2004": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。300.132 封面标代替，前言说明分出，适用范围是 TDI、MDI、IPDI。另核 300.163、300.164。PMPPI 未见于上述三份第1章。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "655b8408d718e9a9856164f760035245c53f19dae66d676950fb3b940c2e273f",
+      "check_against": [
+        "GBZ/T 300.132-2017",
+        "GBZ/T 300.163-2018",
+        "GBZ/T 300.164-2018"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877027013.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877227231.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877231299.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.69-2004": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。三甲胺、二乙胺和三乙胺查 300.136，乙胺、乙二胺和环己胺查 300.137。丁胺另核。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "b7b7c96c5c79c12d783244c0ea5df7da35562a17a624038368ea8f1799be2665",
+      "check_against": [
+        "GBZ/T 300.136-2017",
+        "GBZ/T 300.137-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877054772.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877068713.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.71-2004": {
+      "status": "historical",
+      "note": "原件封面及第3页第1章已核。300.140 封面及前言明示代替，删除分光光度法。仅供追溯，2018-05-01起按新分册核对。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "a8370080803f8af9407f3ed801dabb9be9a8a58131c4fe7d74873670f11e5c10",
+      "check_against": [
+        "GBZ/T 300.140-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877097079.pdf"
+      ],
+      "until": "2018-05-01",
+      "replaced_by": "GBZ/T 300.140-2017"
+    },
+    "GBZ/T 160.72-2004": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。三氯苯胺查 300.142，对硝基苯胺查 300.143，苄基氰另查 300.134。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "e170c3cae5b0f366155b8153e89c9bf79ed1e33930c015267f89fc434b2fb8cf",
+      "check_against": [
+        "GBZ/T 300.142-2017",
+        "GBZ/T 300.143-2017",
+        "GBZ/T 300.134-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877101308.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877117411.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877046500.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.73-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。核对取样及分析对象是否为原文所列物质。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "9ea8915b6ee249287b85de5c898bc9a3841d0f2bf064ecdde776bbc324ccd9ff",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.74-2004": {
+      "status": "historical",
+      "note": "原件封面及第3页第1章已核。300.146 封面及前言明示代替，删除分光光度法。仅供追溯，2018-05-01起按新分册核对。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "d577c24d6c2d3bf54956092fd1d66941c6e5297be140ffac4daadffacd753d8a",
+      "check_against": [
+        "GBZ/T 300.146-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877125499.pdf"
+      ],
+      "until": "2018-05-01",
+      "replaced_by": "GBZ/T 300.146-2017"
+    },
+    "GBZ/T 160.75-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。吡啶与 300.166 中2-氨基吡啶的检测对象不同。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "6a8c68dfb09b630dc24c1abe28cdbd1f04909f1092e6f2ef005267a6a650efbe",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.76-2004": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。按物质分别核 300.149、300.150、300.151 和 300.153。不得将未核对的同类农药一起视为被代替。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "99f8d2591264fc6e3b6a06478188ea3c49da49e348758f4307a68dcda878b375",
+      "check_against": [
+        "GBZ/T 300.149-2017",
+        "GBZ/T 300.150-2017",
+        "GBZ/T 300.151-2017",
+        "GBZ/T 300.153-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877130241.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877145877.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877155166.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877176132.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.77-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。按具体成分核对，不得泛用于其他农药。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "d94790e6cc6ec31c23d7b977c2b38620eccd6502ecfffa8236c0882a2e9a4c73",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.79-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。只适用于有相应分析方法的药物。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "2bc9be099dfe8dc1f9858c4c7941f7255f03863664d43c39b216b2d96eeea2aa",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.80-2004": {
+      "status": "historical",
+      "note": "原件封面及第3页第1章已核。300.159 封面及前言明示代替，四种分析物均列入新分册。仅供追溯，2018-05-01起按新分册核对。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "8f3246c0783bb44803417e26703798a3a78bdea2bfea7838cd11683ac4effb54",
+      "check_against": [
+        "GBZ/T 300.159-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128729877181606.pdf"
+      ],
+      "until": "2018-05-01",
+      "replaced_by": "GBZ/T 300.159-2017"
+    },
+    "GBZ/T 160.11-2004": {
+      "status": "overlap",
+      "note": "本地原件从前言起，实施日期见第1页前言，范围见第2页。300.33 表1序号11列锂及其化合物，限定气溶胶态及电感耦合等离子体发射光谱法。未见该分册明示整体代替。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "e5db705df9e7d5470e50ef00082e685bb4aa56a4e40f8d6187b4b23d7cf8809c",
+      "check_against": [
+        "GBZ/T 300.33-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128715073554580.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.16-2004": {
+      "status": "overlap",
+      "note": "本地原件从前言起，实施日期见第1页前言，范围见第2页。300.33 表1序号15列难溶性和可溶性镍，限定气溶胶态及电感耦合等离子体发射光谱法。未见该分册明示整体代替。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "254b34569af9f40f60349f674ec2e2cbac7cb94a77c89c65cb94246cab3d86f4",
+      "check_against": [
+        "GBZ/T 300.33-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128715073554580.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.29-2004": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。300.43 封面标代替，前言说明分出，范围仅为叠氮酸、叠氮化钠。其余物质如氨、氮氧化物应单独核查。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "cb69830d5c6a75e86495009d855dc1b15ab3d040a9db20349b77a56a5995af38",
+      "check_against": [
+        "GBZ/T 300.43-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128715073614401.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.33-2004": {
+      "status": "partial",
+      "note": "原件封面及第3页第1章已核。300.38、300.51、300.52 前言说明分出，分别适用于二硫化碳、六氟化硫、氯化亚砜。其余物质如硫化氢、硫酸应单独核查。按国卫办法规函〔2018〕904号逐物质核实，禁止整册默认通过。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "4f1747b2d567ba62236ed72fc6329fa74b5a6e3d3a276c9691d12c9c5479dbdc",
+      "check_against": [
+        "GBZ/T 300.38-2017",
+        "GBZ/T 300.51-2017",
+        "GBZ/T 300.52-2017"
+      ],
+      "links": [
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128715073608112.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128715073668598.pdf",
+        "https://niohp.chinacdc.cn/sndt/202511/W020251128715073672692.pdf"
+      ],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.36-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。300.35 为三氟化硼，不据此推定氟化氢方法已被替代。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "c8168c87d069d13d1c0b9f3866d5765ec3b7c9a01fdab79f2a3d201f18a79ad5",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.37-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。含氯有机物相关方法不能据作无机氯化物的替代依据。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "4e94bcdf24feadd5bd7eb734fb5b6b3ce0062d6ce215f93729426946935743e0",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.44-2004": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。300.69 针对联苯和氢化三联苯，不直接替代本分册列明的多环芳烃。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "593713ad787ac168a3dad75458b1f013578cc1cebde44dec1059e26978106d90",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    },
+    "GBZ/T 160.78-2007": {
+      "status": "candidate",
+      "note": "原件封面及第3页第1章已核。2007版封面明示代替2004版。目录题名“菊脂”与原件“菊酯”有差异，采用原件。本次核对的目录和分册未见明确代替。使用时仍需按物质与评价日期复查。",
+      "policy": "https://www.nhc.gov.cn/fzs/c100048/201810/05650d013a4b44b6adcda1178473a2e1.shtml",
+      "from_file": "81785ea07518137cf491cbb79ad51b657fa4de25a40cffe3745e6149589c57bb",
+      "check_against": [],
+      "links": [],
+      "until": "",
+      "replaced_by": ""
+    }
+  }
+}
