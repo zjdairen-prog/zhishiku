@@ -10,7 +10,7 @@ from occupational_health.core.security import PrincipalData
 from occupational_health.domain.enums import UserRole
 from occupational_health.services.reporting.requirements import browse
 from occupational_health.services.reporting.review import review
-from occupational_health.services.reporting.workflow import prepare, writing_hint
+from occupational_health.services.reporting.workflow import ethanol_hint, prepare, writing_hint
 
 router = APIRouter(prefix="/search", tags=["Search"])
 
@@ -35,6 +35,8 @@ def search(
     hint = writing_hint(payload.query, payload.filters.as_of)
     if hint:
         data["evaluation_plan"] = hint
+    if guidance:=ethanol_hint(payload.query):
+        data["limit_guidance"]=guidance
     return success(data)
 
 

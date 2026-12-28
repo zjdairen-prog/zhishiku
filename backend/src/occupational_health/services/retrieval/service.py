@@ -61,6 +61,12 @@ class RetrievalService:
     requirement_status = staticmethod(library_status)
 
     @staticmethod
+    def checked_source(digest, page, as_of, *, chunk_id=None):
+        from occupational_health.services.reporting.checked_sections import read_published
+
+        return read_published(digest, page, as_of, chunk_id=chunk_id)
+
+    @staticmethod
     def reopen_evidence(chunk_id,as_of):
         from uuid import UUID
 

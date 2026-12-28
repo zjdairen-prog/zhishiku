@@ -2,6 +2,7 @@
 
 import re
 
+from occupational_health.services.reporting.checked_sections import ETHANOL_NOTE
 from occupational_health.services.reporting.comparison import compute, normalize
 
 
@@ -15,7 +16,12 @@ def _reference(source):
         "standard_no": source["standard_no"],
         "pages": source["pages"],
         "chunk_id": source["chunk_id"],
-        "locator": match[0] if match else "",
+        "locator": source.get("locator") or (match[0] if match else ""),
+        **{
+            k: source[k]
+            for k in ("reopened", "pdf_page", "checked_limit", "scope_note")
+            if k in source
+        },
         "checks": source["issues"],
     }
 
@@ -23,7 +29,15 @@ def _reference(source):
 def _interpret(item, stage):
     key = item["id"]
     if key == "spray_ventilation":
-        return (
+        position = (
+            "按 WS 704 第7.13条检查独立密闭、上送下排和操作人员工作位置风速（不小于0.8 m/s），"
+            "再查水帘、流水排毒和冲洗设施，不拿控制面平均风速替代人员位置测值。"
+            if item["evidence"].get("verification") == "engineering_clause"
+            else "核查家具制造业通用要求和手动喷漆房专项测定条件，两种测量位置分开记录。"
+            if "WS/T 758" in item["standards"]
+            else ""
+        )
+        return position + (
             (
                 "设备清单只能说明配置情况。按岗位核对送排风方向、控制风速、运行负荷和同一工况的接触结果。"
                 "没有实测证据时，不能由安装排风机推定控制有效。"
@@ -130,9 +144,36 @@ def assessment(item: dict, plan: dict, project: str) -> dict:
             data["conclusion"] = "未定位可用条文，须补查后再判断。"
         return data
     key = item["id"]
+    if ev.get("verification") == "control_only":
+        data.update(
+            state="control_only",
+            comparison=ETHANOL_NOTE,
+            conclusion=(
+                "仅按第6.3.4条核查控制原则。查证单位是否参考权威资料制定内部卫生标准，"
+                "核对来源、时段与适用条件，另评实际接触和控制措施。无法按该表判定乙醇是否超限。"
+            ),
+        )
+        return data
+    if ev.get("checked_limit"):
+        row = ev["checked_limit"]
+        data["checks"].extend([row["conditions"], row["use"]])
+        if row.get("serial"):
+            data["comparison"] = (
+                f"表1序号{row['serial']}，{row['name']}的 PC-TWA 为"
+                f"{row['pc_twa']} mg/m³，PC-STEL 为{row['pc_stel']} mg/m³。"
+                + row["conditions"]
+                + data["comparison"]
+            )
+        else:
+            data["comparison"] = row["conditions"] + data["comparison"]
+        data["conclusion"] = "限值表行已核实，尚须核对本岗位的实际接触和可比条件。"
+    if source.get("scope_note") and item.get("requirement"):
+        data["comparison"] = source["scope_note"] + data["comparison"]
     if item.get("requirement") and gaps:
         data["state"] = "conditional"
-        data["conclusion"] = "先确认适用条件，暂不将该行业或专项文件列为判定依据。"
+        data["conclusion"] = "先确认适用条件，暂不将该行业或专项文件列为判定依据。" + "、".join(
+            gaps
+        )
         return data
     if ev["state"] == "candidate" and not source["issues"]:
         body = normalize(source["excerpt"])
@@ -180,7 +221,7 @@ def assessment(item: dict, plan: dict, project: str) -> dict:
                 conclusion="利旧部分须纳入本次预评价。其能力是否满足改造后需要，仍须核实负荷和设计资料。",
             )
             return data
-        if not gaps:
+        if not gaps and not ev.get("checked_limit"):
             data.update(
                 state="verify_clause",
                 conclusion="已定位待核条文，核实适用条件和项目原始记录后再作判断。",

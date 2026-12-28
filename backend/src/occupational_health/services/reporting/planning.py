@@ -73,12 +73,16 @@ _CHEMICALS = {
 # analyte. Names outside this small vocabulary require manual identification.
 def _chemical_pattern(names: str) -> str:
     return (
-        r"(?<![一二三四五六甲乙丙丁氯氟溴碘硝羟基氧聚异偏环酚硫])"
-        rf"(?:{names})(?!乙烯|二异氰酸酯|[二三]?(?:胺|酚)|酸|酐|基|环|甲酸|甲醛|醚|钠|钾|类|纶)"
+        r"(?<![一二三四五六甲乙丙丁氯氟溴碘硝羟基氧聚异偏环酚硫苯])"
+        rf"(?:{names})(?!乙烯|乙醇|乙酸酯|二异氰酸酯|[二三]?(?:胺|酚)|酸|酐|基|环|甲酸|甲醛|醚|钠|钾|类|纶)"
     )
 
 
 _CHEMICAL_NAME = _chemical_pattern("|".join(sorted(_CHEMICALS, key=len, reverse=True)))
+ETHANOL_ALIAS = (
+    r"(?<![\d-])64-17-5(?![\d-])|(?<![a-z-])(?:ethanol|ethyl\s+alcohol|etoh)(?![a-z-])"
+    r"|酒精(?!灯|计|测试仪)"
+)
 _NEGATION = re.compile(
     r"(?:没有|不存在|不含|不再|不涉及|不使用|不接触|不产生|不从事|不生产|不属于|不做|无需|取消|排除|"
     r"未(?:提供|给出?|说明|明确|检测|核实|见到?|使用|涉及|接触|配置|开展|发现|含有?|采用|进行)|"
@@ -615,6 +619,12 @@ def build_plan(project_facts: str, report_type: str = "", as_of: str = "") -> di
     spray = p.find(r"喷漆|喷涂|涂装")
     dust = p.find(r"粉尘|矽尘|煤尘|木尘|石棉尘|打磨|砂磨|破碎|粉碎|筛分")
     names = dict(p.hits(_CHEMICAL_NAME))
+    # Match only standalone synonyms or a complete CAS. A commercial product
+    # labelled 酒精 still needs an SDS; the match only starts a lookup.
+    alias = p.find(ETHANOL_ALIAS)
+    if alias and "乙醇" not in names:
+        names["乙醇"] = alias
+        p.missing.append("按 SDS 核实酒精或英文别名是否为乙醇（64-17-5），确认变性剂和实际组分")
     for part in p.parts:
         for m in re.finditer(_CHEMICAL_NAME, part):
             if re.match(

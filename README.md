@@ -50,13 +50,18 @@
 
 ## 快速开始
 
+本轮更新说明见[版本记录](CHANGELOG.md)。已有本地知识库请先查阅[校订升级与数据备份恢复](docs/校订升级与备份恢复.md)。源码只包含校验摘要和校注增量，原始文件、校订正文、模型与数据库需要单独配置或从私有备份恢复。
+
 ### 1. 后端
 
+以下命令从仓库根目录的 PowerShell 执行，使用 Python 3.11 至 3.13。请先在 `deploy/.env` 配置 PostgreSQL、Redis 和 Qdrant 凭据，具体变量见[部署与恢复说明](docs/校订升级与备份恢复.md)。如数据库和索引已由外部服务提供，可略过 Docker 启动命令。
+
 ```powershell
-cd backend
+docker compose --env-file deploy/.env -f deploy/compose.yaml up -d
+Set-Location backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e .
-copy .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 按 `.env` 中的说明配置：
@@ -66,6 +71,7 @@ OH_DATABASE_URL
 OH_REDIS_URL
 OH_QDRANT_URL
 OH_QDRANT_API_KEY
+OH_STORAGE_ROOT
 OH_SESSION_SECRET
 OH_MODEL_ROOT
 ```
@@ -74,16 +80,24 @@ OH_MODEL_ROOT
 
 ```powershell
 .\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m occupational_health.services.retrieval.table_upgrade check
+.\.venv\Scripts\python.exe ..\deploy\scripts\bootstrap_admin.py
 .\.venv\Scripts\python.exe -m uvicorn occupational_health.api.main:app --host 127.0.0.1 --port 8000
 ```
 
+管理员初始化仅在新安装时执行，密码由终端提示输入。单独安装基础依赖不包含本机 OCR 和向量模型工具。需要本地解析、向量化和后台任务时在 backend 内安装 `.[pipeline]` 并配置模型。运行开发测试使用 `.[dev]`，其中包括检索评测依赖。
+
 ### 2. 前端
 
+在仓库根目录新开终端，使用 Node.js 24 或更新版本。
+
 ```powershell
-cd frontend
-npm install
+Set-Location frontend
+npm ci
 npm run dev -- --host 127.0.0.1 --port 5173
 ```
+
+开发验证可运行 `npm run lint`、`npm run typecheck`、`npm test`、`npm run build` 和 `npm run test:e2e`。浏览器测试使用 Playwright Chromium，可运行 `npx playwright install chromium` 安装。在 Windows 上也可使用已安装的 Chrome。
 
 ### 3. Worker 与向量服务
 
@@ -95,7 +109,7 @@ npm run dev -- --host 127.0.0.1 --port 5173
 停止项目.bat
 ```
 
-也可以单独启动：
+也可以在 backend 目录的独立终端分别启动。启动向量服务前请确认已准备本地模型文件。
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn occupational_health.services.embedding.server:app --host 127.0.0.1 --port 8001

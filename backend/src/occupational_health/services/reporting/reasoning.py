@@ -36,6 +36,11 @@ def reasoning_checks(item, finding, request, plan, sources):
     conclusion = normalize(finding.conclusion)
     project = normalize(request.project_facts)
     body = normalize(finding.comparison) + "。" + conclusion
+    if item["id"] == "ethanol_limit" and (
+        re.search(r"\d+(?:\.\d+)?(?:mg/m3|μg/m3|ppm|g/m3)", body, re.I)
+        or re.search(r"无限值|无危害|无风险|不需评价|无需评价|可忽略|不必控制|不用控制", body)
+    ):
+        errors.append("未定位乙醇独立国标限值，须分开检测结果和参考值，不能据此免评或宣告达标")
     verdict = any(
         _VERDICT.search(sentence) and not _UNKNOWN.search(sentence)
         for sentence in re.split(r"[。,;！!]|但是|然而|仍然认定", body)

@@ -522,6 +522,7 @@ def build_server() -> FastMCP:
             "unmatched_queries": data.get("unmatched_queries") or [],
             "deferred_queries": data.get("deferred_queries") or [],
             "evaluation_plan": data.get("evaluation_plan"),
+            **({"limit_guidance": data["limit_guidance"]} if data.get("limit_guidance") else {}),
             "detail": detail_meta,
             "scenario": applied_scenario,
             "scenario_source": scenario_source,

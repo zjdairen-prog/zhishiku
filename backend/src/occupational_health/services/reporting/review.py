@@ -97,7 +97,19 @@ def _quote_issues(item: dict, ref: Citation, source: dict) -> list[str]:
     if table and item["id"] == "noise_limit" and _located(quote, _compact(ref.locator), body, True):
         # The time-band row does not repeat the heading, hazard or unit.
         topic_text = body.split("|", 1)[0][:100] + "\n" + quote
-    issues.extend(topic_issues(item, topic_text))
+    # A scope or control clause cannot supply a chemical value or replace an amendment row.
+    context_clause = (
+        not table
+        and source.get("standard_no") == "GBZ 2.1-2019"
+        and (
+            (item["id"] == "ethanol_limit" and ref.locator == "6.3.4" and "尚未制定" in quote)
+            or (item["id"] == "benzene_limit" and ref.locator == "4.1" and "表1" in quote)
+        )
+    )
+    if not context_clause:
+        issues.extend(topic_issues(item, topic_text))
+    if item["id"] == "ethanol_limit":
+        issues.append("乙醇未定位独立限值，控制条款不能证明数值符合性")
     if item["kind"] == "limit":
         issues.append("数值及适用条件须对照原件复核")
     return list(dict.fromkeys(issues))

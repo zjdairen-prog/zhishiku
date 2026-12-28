@@ -254,7 +254,11 @@ def job_analysis(item, job, graph, decision):
     comparison = decision["comparison"]
     next_step = "按本岗位核实原始记录、适用条件及现场工况后再判断。"
     state = decision["state"]
-    if item["kind"] == "limit" and not decision.get("measurement"):
+    if state == "control_only":
+        next_step = (
+            "核对乙醇成分及变性剂、实际接触、检测方法与控制记录。不得把共存物说明当作专属测定方法。"
+        )
+    elif item["kind"] == "limit" and not decision.get("measurement"):
         state = "pending"
         subject = item.get("subject") or ("噪声" if key == "noise_limit" else "本因素")
         h = next((h for h in job["hazards"] if h["name"] == subject), None)
