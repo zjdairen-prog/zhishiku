@@ -7,12 +7,14 @@ export interface TableCell {
   colspan: number;
 }
 export interface TableInfo {
+  correction?: { note: string; pages: [number, number] };
   id: string;
   caption: string | null;
   header: string | null;
   total_rows: number;
   header_rows?: number;
   needs_review?: boolean;
+  review_reasons?: string[];
   matched_row_indices?: number[];
   matched_row_range?: [number, number] | null;
   row_count?: number;
@@ -21,6 +23,22 @@ export interface TableInfo {
   rows: TableCell[][];
 }
 export interface SearchResult {
+  correction?: { note: string; non_table?: boolean } | null;
+  version_check?: {
+    succession?: { old: string; new: string; effective_date: string; lookup: string;
+      kind: string; note: string; references: string[] }[];
+    method_check?: { note: string; check_against: string[]; policy: string };
+    status: 'eligible' | 'review' | 'excluded';
+    effective_date?: string;
+    date_source?: string;
+    scope?: string;
+    printed_no?: string;
+    verification_note?: string;
+    sources?: string[];
+    changes?: { subject: string; locator: string; action: string; medium: string;
+      standard_no: string; effective_date: string; active: boolean }[];
+    reasons: string[];
+  } | null;
   evidence_queries?: string[];
   chunk_id: string; parent_chunk_id?: string | null; matched_chunk_id?: string | null;
   text: string; parent_text?: string | null; clause_context?: string | null;
@@ -40,6 +58,15 @@ export interface SupplementalQuery {
   matched: boolean;
 }
 export interface SearchData {
+  topic_results?: { query: string; state: 'candidate' | 'unmatched'; displayed: boolean;
+    standard_no?: string | null; document?: string; page_start?: number; page_end?: number;
+    chunk_id?: string; needs_review?: boolean; version_status?: 'eligible' | 'review' | 'excluded' | null }[];
+  evaluation_plan?: {
+    report_type: string;
+    missing_inputs: string[];
+    items: { id: string; topic: string; timing: string; query: string; standards: string[] }[];
+  } | null;
+  deferred_queries?: string[];
   subqueries?: string[];
   supplemental_queries?: SupplementalQuery[];
   unmatched_queries?: string[];
@@ -56,6 +83,7 @@ export interface SearchParams {
     block_types?: string[];
     scenario_ids?: string[];
     include_replaced?: boolean;
+    as_of?: string;
   };
   include_raw?: boolean;
 }

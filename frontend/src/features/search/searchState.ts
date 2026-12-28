@@ -4,6 +4,7 @@ export interface SearchState {
   categoryId: string;
   tagId: string;
   blockType: string;
+  asOf?: string;
 }
 
 const KEY = 'oh.search.session';

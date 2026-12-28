@@ -4,6 +4,8 @@
 
 ## 功能
 
+- [项目原件分析与岗位核查](docs/项目资料分析与岗位核查.md)，按岗位对照可研、设计、检测、SDS、设备及现场资料，并与标准原文关联
+
 - PDF / Word / Markdown / 文本上传与异步解析
 - MinerU 4.x 结构化解析，OCR 回退
 - 语义父子块：子块命中、父块返回
@@ -103,22 +105,27 @@ npm run dev -- --host 127.0.0.1 --port 5173
 
 ## MCP 接入
 
-MCP 端点：
+MCP 服务地址
 
 ```text
 https://<your-domain>/mcp/
 ```
 
-支持工具：
+写评价报告时，让外部 Agent 先用 `prepare_evaluation` 按项目事实列出应查事项，检查缺少的原件、待核的版次和行业适用条件。用 `list_standard_requirements` 补查行业、分册和未收录标准。交稿前用 `review_evaluation` 回查分项引用。详见[评价报告写作与核查](docs/评价报告写作与核查.md)。
+
+可用工具
 
 ```text
+prepare_evaluation
+list_standard_requirements
+review_evaluation
 search_knowledge
 get_chunk
 list_documents
 list_taxonomy
 ```
 
-检索参数：
+`search_knowledge` 常用参数
 
 ```text
 query        查询内容
@@ -126,9 +133,11 @@ top_k        返回条数，默认且最多 5
 scenario     职业病场景，可选
 detail       auto | brief | full
 block_types  text | table
+as_of        评价基准日 YYYY-MM-DD，提供后返回版本核查信息
+document_ids 限定文档 ID 列表，需另查关联修改单
 ```
 
-示例：
+单项检索示例
 
 ```json
 {

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, test } from 'vitest';
 import { SearchResults } from './SearchResults';
@@ -39,6 +39,64 @@ const result: SearchResult = {
 };
 
 afterEach(cleanup);
+
+test('展示新旧版本实施日和非表格校对说明', () => {
+  const item: SearchResult = {
+    ...result, kind: 'chunk', table: null, text: '引用文件目录',
+    correction: { non_table: true, note: '问卷选项不能作为检测数据' },
+    version_check: { status: 'review', reasons: [], succession: [{
+      old: 'GBZ 188-2014', new: 'GBZ 188-2025', effective_date: '2026-08-01',
+      lookup: 'GBZ 188-2025', kind: 'replacement', note: '核对实施日期',
+      references: ['https://www.nhc.gov.cn/'],
+    }] },
+  };
+  render(<MemoryRouter><SearchResults results={[item]} degraded={false} tookMs={1} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('版本替代与转号记录'));
+  expect(screen.getByText(/GBZ 188-2014/)).toHaveTextContent('2026-08-01');
+  expect(screen.getByText(/已按原件恢复为文字/)).toHaveTextContent('问卷选项');
+  fireEvent.click(screen.getByRole('button', { name: '放大预览' }));
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toHaveTextContent('问卷选项');
+  expect(dialog).toHaveTextContent('版本待核');
+  fireEvent(dialog, new Event('cancel'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('展示转号依据和修改单对应的表行与日期', () => {
+  const item: SearchResult = {
+    ...result,
+    version_check: {
+      status: 'eligible', reasons: [], date_source: 'verified_source',
+      scope: '仅限空气监测', verification_note: '核实修改单',
+      sources: ['https://www.nhc.gov.cn/'],
+      changes: [{subject: '苯', locator: '4.1 表1 序号12', medium: '空气', action: '替换',
+        standard_no: '第1号修改单', active: true, effective_date: '2022-11-08'}],
+    },
+  };
+  render(<MemoryRouter><SearchResults results={[item]} degraded={false} tookMs={1} /></MemoryRouter>);
+  fireEvent.click(screen.getByText('适用范围及查证依据'));
+  expect(screen.getByText(/替换4.1 表1 序号12/)).toHaveTextContent('2022-11-08');
+  expect(screen.getByRole('link', {name: /查证来源/})).toHaveAttribute('href', 'https://www.nhc.gov.cn/');
+});
+
+test('版本和整表风险在结果中可见，放大后也不提供复制按钮', () => {
+  const item: SearchResult = {
+    ...result,
+    version_check: { status: 'review', reasons: ['待核对修改单'] },
+    table: {
+      ...result.table!, needs_review: true, review_reasons: ['工时条件丢失'],
+      correction: { note: '核对原件第1页表头', pages: [1, 1] },
+    },
+  };
+  render(<MemoryRouter><SearchResults results={[item]} degraded={false} tookMs={1} /></MemoryRouter>);
+  expect(screen.getByText(/版本待核/)).toHaveTextContent('待核对修改单');
+  expect(screen.getByRole('alert')).toHaveTextContent('工时条件丢失');
+  expect(screen.queryByRole('button', { name: /复制/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '放大预览' }));
+  expect(screen.getAllByText(/整表待核/)).toHaveLength(2);
+  expect(screen.getAllByText(/核对原件第1页表头/)).toHaveLength(2);
+  expect(screen.queryByRole('button', { name: /复制/ })).toBeNull();
+});
 
 test('单项补查未命中时显示检索词，不把相似结果标成证据', () => {
   const focus = '通风净化装置 风速与风量的测定';
@@ -136,4 +194,6 @@ test('可疑数值保留待核提示并标出命中行', () => {
     <MemoryRouter><SearchResults results={[item]} degraded={false} tookMs={2} /></MemoryRouter>,
   );
   expect(container.querySelector('tr[data-hit] td.result-cell-review')).toHaveTextContent('待核');
+  fireEvent.click(screen.getByRole('button', { name: '放大预览' }));
+  expect(screen.getByRole('dialog')).toHaveTextContent('表中有待核单元格');
 });

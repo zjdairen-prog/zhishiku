@@ -11,7 +11,10 @@ import re
 from occupational_health.services.retrieval.engineering import engineering_tasks
 from occupational_health.services.retrieval.methods import non_chemical
 from occupational_health.services.retrieval.ranking import compact
-from occupational_health.services.retrieval.terms import CAS, LIMIT, STANDARD
+from occupational_health.services.retrieval.terms import CAS, LIMIT, STANDARD, cas_numbers
+
+# The number of *displayed passages* must not determine which questions are asked.
+MAX_TOPICS = 24
 
 # Split the action from its object before interpreting a list. For example,
 # "苯和甲苯在空气中的采样" and "空气中苯和甲苯的采样" share the same two subjects.
@@ -256,7 +259,7 @@ def _intents(text: str) -> list[str]:
         elif re.search(r"噪声.{0,5}(?:测量|测定|检测方法)", text):
             lookups.append("工作场所 噪声 测量方法")
         if LIMIT.search(text) and re.search(
-            r"噪声[^，。？、]{0,10}限值|\d+h.{0,6}限值|(?:和|与|、)限值", text
+            r"噪声[^，。？、]{0,10}限值|\d+h.{0,6}限值|(?:和|与|、)(?:接触)?限值", text
         ):
             duration = re.search(r"\d+h", text)
             lookups.append(f"噪声 {duration[0] if duration else ''} 职业接触限值")
@@ -309,9 +312,64 @@ def _intents(text: str) -> list[str]:
     return lookups
 
 
-def subqueries(query: str, top_k: int) -> list[str]:
-    """At most one focus per available result slot. Do not relax exact lookups."""
-    if top_k < 2 or STANDARD.search(query) or CAS.search(query):
+def _shared_limits(query: str) -> list[str]:
+    """Parse an explicit list governed by a shared field, including mixed hazards."""
+    if not LIMIT.search(query) or re.search(
+        "采样|测定|测量|分级|管理|体检|检测方法|修改单|防护|容器|噪声作业|控制措施|不含|不涉及|排除|未接触",
+        query,
+    ):
+        return []
+    identifiers = STANDARD.findall(query)
+    if len(identifiers) > 1:
+        return []
+    cas = cas_numbers(query)
+    if cas:
+        if len(cas) < 2 or re.search("[苯醇酮酸烷尘]", query):
+            return []
+        return [_limit_lookup(code, query.casefold()) for code in dict.fromkeys(cas)]
+    text = compact(STANDARD.sub("", query))
+    if len(LIMIT.findall(text)) != 1:
+        return []
+    names = re.split(r"、|，|,|以及|和(?!物)|与|及(?!其)|[;；/]", text)
+    names = [part for part in names if part]
+    if len(names) < 2:
+        return []
+    result = []
+    for part in names:
+        part = re.sub(
+            r"^(?:请问|请|查询|查|按照|依据|根据|核对|分别|同时|给出|列出|各自|各|对|的|[:：])+",
+            "",
+            part,
+        )
+        part = re.sub(
+            r"(?:的|分别|各自|各|对应|是多少|为多少|请给出|给出|职业接触|接触|工作场所|容许浓度|限值|pc[-_]?twa|pc[-_]?stel|mac|oels?|[?？。])+\Z",
+            "",
+            part,
+        )
+        if not part:
+            continue
+        name = _object(part)
+        physical = re.fullmatch(
+            r"(?:工作场所|作业|岗位)?(噪声|噪音|高温(?:作业)?|紫外辐射|微波辐射|激光辐射|[\u4e00-\u9fff]{0,6}粉尘|矽尘|木尘|煤尘|电焊烟尘|石棉尘)",
+            part,
+        )
+        if physical:
+            name = physical[1].replace("噪音", "噪声").replace("高温作业", "高温")
+        elif not name or name in {"苯系物", "危害因素", "有害因素"}:
+            return []
+        focus = _limit_lookup(name, text)
+        if identifiers:
+            focus = identifiers[0] + " " + focus
+        result.append(focus)
+    return list(dict.fromkeys(result))
+
+
+def requested_topics(query: str) -> list[str]:
+    """Identify all independent questions before applying the per-call work budget."""
+    shared = _shared_limits(query)
+    if len(shared) > 1:
+        return shared
+    if STANDARD.search(query) or CAS.search(query):
         return []
     text = _resolve_pair(compact(query))
     if not re.search(r"分别|各|与|及(?!其)|和|、|[，,；;。?？].+|同时|还要|并且", text):
@@ -337,4 +395,9 @@ def subqueries(query: str, top_k: int) -> list[str]:
     unique = list(dict.fromkeys(" ".join(q.split()) for q in lookups))
     if len(unique) < 2:
         unique = sentences
-    return unique[: min(top_k, 4)] if len(unique) > 1 else []
+    return unique if len(unique) > 1 else []
+
+
+def subqueries(query: str, top_k: int) -> list[str]:
+    """One focus per available slot. The service also reports deferred topics."""
+    return requested_topics(query)[:top_k] if top_k >= 2 else []

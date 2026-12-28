@@ -70,6 +70,12 @@ def passage_requirements(focus: str) -> tuple[str, ...]:
         return ("原始记录", "报告", "签字|签名", "参与人员|审核人|项目负责人")
     if "噪声" in focus and "限值" in focus:
         return ("噪声", "限值|等效声级|db")
+    if "噪声" in focus and "健康检查周期" in focus:
+        return ("噪声|听力|听阈", "检查周期", "年|月")
+    if "噪声" in focus and "测量方法" in focus:
+        return ("噪声|声级", "测量|测定")
+    if "听力保护计划" in focus:
+        return ("听力保护计划", "建立|实施|控制|选择|评价")
     if "浓度计算公式" in focus:
         return ("公式|按式|=|计算", "总尘|总粉尘" if "总粉尘" in focus else "呼尘|呼吸性粉尘")
     return next((checks for key, checks, _ in _RULES if key in focus), ())

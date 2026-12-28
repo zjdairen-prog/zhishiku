@@ -2969,10 +2969,21 @@ body {
   position: fixed;
   inset: 0;
   z-index: 1000;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
   display: grid;
   place-items: center;
   padding: 24px;
   background: rgba(8, 20, 16, 0.6);
+}
+
+.preview-overlay::backdrop {
+  background: transparent;
 }
 
 .preview-panel {

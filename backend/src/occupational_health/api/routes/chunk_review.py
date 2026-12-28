@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -31,19 +32,20 @@ def list_chunks(
     job_id: str,
     _principal: PrincipalData = Depends(require_user),
 ) -> dict:
-    return success(
-        request.app.state.chunk_review_service.list_chunks(uuid.UUID(job_id))
-    )
+    return success(request.app.state.chunk_review_service.list_chunks(uuid.UUID(job_id)))
 
 
 @router.get("/chunks/{chunk_id}")
 def get_chunk(
     request: Request,
-    chunk_id: str,
+    chunk_id: uuid.UUID,
+    as_of: date | None = None,
     _principal: PrincipalData = Depends(require_user),
 ) -> dict:
     return success(
-        request.app.state.chunk_review_service.get_chunk(uuid.UUID(chunk_id))
+        request.app.state.chunk_review_service.get_chunk(
+            chunk_id, as_of.isoformat() if as_of else ""
+        )
     )
 
 
@@ -69,9 +71,7 @@ def delete_chunk(
     _principal: PrincipalData = Depends(require_admin),
 ) -> dict:
     return success(
-        request.app.state.chunk_review_service.delete_chunk(
-            uuid.UUID(job_id), uuid.UUID(chunk_id)
-        )
+        request.app.state.chunk_review_service.delete_chunk(uuid.UUID(job_id), uuid.UUID(chunk_id))
     )
 
 

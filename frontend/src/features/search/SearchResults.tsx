@@ -5,10 +5,25 @@ import { SourceLink } from './SourceLink';
 import { EmptyState } from '../../components/ui';
 import { PreviewOverlay } from '../../components/PreviewOverlay';
 
-interface PreviewState {
-  title: string;
-  table?: TableInfo;
-  text?: string;
+function SourceNotes({ result }: { result: SearchResult }) {
+  return (
+    <>
+      {result.amendment_notice && <p className="hint">{result.amendment_notice}</p>}
+      {result.correction?.non_table && (
+        <p className="hint">已按原件恢复为文字 · {result.correction.note}</p>
+      )}
+      {result.version_check && (
+        <p className="hint">
+          {({ eligible: '版本初筛通过', review: '版本待核', excluded: '该版本已排除' })[result.version_check.status]}
+          {result.version_check.effective_date && ` · ${result.version_check.effective_date} 实施`}
+          {result.version_check.date_source === 'cover' && '（封面提取）'}
+          {result.version_check.date_source === 'checked_cover' && '（已核对原件封面）'}
+          {result.version_check.date_source === 'verified_source' && '（已查证版本）'}
+          {result.version_check.reasons.map((reason) => <span key={reason}> · {reason}</span>)}
+        </p>
+      )}
+    </>
+  );
 }
 
 type CopyState = 'idle' | 'copied' | 'failed';
@@ -77,9 +92,13 @@ function TableView({ table }: { table: TableInfo }) {
     }
   }, [table]);
   const headerRows = table.header_rows ?? 1;
-  if (table.rows.length === 0) return <p>{table.header ?? '表格内容为空'}</p>;
   return (
     <div className="result-table table-view">
+      {table.correction && <p className="hint">已按原件校对 · {table.correction.note}</p>}
+      {table.review_reasons?.length ? (
+        <p role="alert">整表待核，暂停引用数值。{table.review_reasons.join('。')}</p>
+      ) : table.needs_review && <p className="hint">表中有待核单元格，请核对原件后再引用。</p>}
+      {table.rows.length === 0 && <p>{table.header ?? '表格内容为空'}</p>}
       <div className="result-table-scroll" ref={scrollBox}>
         <table>
           <thead>
@@ -123,17 +142,16 @@ function TableResult({ table, onExpand }: { table: TableInfo; onExpand: () => vo
       <div className="result-table-head">
         {table.caption && <p className="result-table-caption">{table.caption}</p>}
         <div className="result-actions">
-          <CopyButton
+          {!table.review_reasons?.length && <CopyButton
             label="复制表格"
             hint="复制为带格式的表格，粘贴到 Word / Excel 保留合并单元格"
             onCopy={() => copyRichTable(table)}
-          />
+          />}
           <button type="button" className="preview-trigger" onClick={onExpand}>
             放大预览
           </button>
         </div>
       </div>
-      {table.needs_review && <p className="hint">表中有待核单元格，请核对原件后再引用。</p>}
       <TableView table={table} />
       <p className="hint">整表共 {table.total_rows} 行</p>
     </div>
@@ -193,12 +211,15 @@ interface SearchResultsProps {
 export function SearchResults({
   results, subqueries = [], supplements = [], degraded, tookMs,
 }: SearchResultsProps) {
-  const [preview, setPreview] = useState<PreviewState | null>(null);
+  const [preview, setPreview] = useState<SearchResult | null>(null);
+  const previewText = preview?.parent_text ?? preview?.text ?? '';
+  const previewKind = preview?.table ? '表格' : preview?.parent_text ? '上下文' : '正文';
 
   const evidence = <EvidenceIndex queries={subqueries} results={results} supplements={supplements} />;
   if (results.length === 0) {
     return (
       <>
+        {degraded && <p className="hint">当前为降级模式，仅部分召回源可用。</p>}
         {evidence}
         <EmptyState title="还没有检索结果">
           可尝试更换词语、调整过滤条件或切换检索模式。
@@ -226,14 +247,50 @@ export function SearchResults({
               {result.standard_no && !result.document_name.includes(result.standard_no) && (
                 <p className="hint">{result.standard_no}</p>
               )}
-              {result.amendment_notice && <p className="hint">{result.amendment_notice}</p>}
+              <SourceNotes result={result} />
+              {!!result.version_check?.succession?.length && (
+                <details className="evidence-index">
+                  <summary>版本替代与转号记录</summary>
+                  {result.version_check.succession.map(link => (
+                    <p key={link.old}>
+                      {link.old} → {link.new} · {link.effective_date}
+                      {link.kind === 'replacement' ? ' 实施' : ' 转号'}。{link.note}
+                      {link.lookup && <> 按基准日查证 {link.lookup}。</>}
+                      {link.references.map((url, i) => (
+                        <a key={url} href={url} target="_blank" rel="noreferrer">依据 {i + 1} </a>
+                      ))}
+                    </p>
+                  ))}
+                </details>
+              )}
+              {result.version_check?.method_check && (
+                <p className="hint">
+                  {result.version_check.method_check.note}
+                  {result.version_check.method_check.check_against.length > 0 &&
+                    <> 按物质核对 {result.version_check.method_check.check_against.join('、')}。</>}
+                  <a href={result.version_check.method_check.policy} target="_blank" rel="noreferrer">方法衔接通知</a>
+                </p>
+              )}
+              {result.version_check?.scope && (
+                <details className="evidence-index">
+                  <summary>适用范围及查证依据</summary>
+                  <p>{result.version_check.scope}</p>
+                  {result.version_check.printed_no && result.version_check.printed_no !== result.standard_no && (
+                    <p>原件编号 {result.version_check.printed_no}</p>
+                  )}
+                  <p>{result.version_check.verification_note}</p>
+                  {result.version_check.changes?.map(change => (
+                    <p key={change.locator}>{change.active ? '已施行' : '尚未施行'} · {change.effective_date} · {change.standard_no} · {change.action}{change.locator} · {change.subject}（{change.medium}）</p>
+                  ))}
+                  {result.version_check.sources?.map((url, index) => (
+                    <a key={url} href={url} target="_blank" rel="noreferrer"> 查证来源 {index + 1} </a>
+                  ))}
+                </details>
+              )}
               {result.kind === 'table' && result.table ? (
                 <TableResult
                   table={result.table}
-                  onExpand={() => setPreview({
-                    title: `表格预览 · ${result.document_name} · 第 ${result.page_start} 页`,
-                    table: result.table ?? undefined,
-                  })}
+                  onExpand={() => setPreview(result)}
                 />
               ) : (
                 <div className="result-text-block">
@@ -253,10 +310,7 @@ export function SearchResults({
                     <button
                       type="button"
                       className="preview-trigger"
-                      onClick={() => setPreview({
-                        title: `${result.parent_text ? '上下文预览' : '正文预览'} · ${result.document_name} · 第 ${result.page_start} 页`,
-                        text: result.parent_text ?? result.text,
-                      })}
+                      onClick={() => setPreview(result)}
                     >
                       放大预览
                     </button>
@@ -279,9 +333,9 @@ export function SearchResults({
 
       {preview && (
         <PreviewOverlay
-          title={preview.title}
+          title={`${previewKind}预览 · ${preview.document_name} · 第 ${preview.page_start} 页`}
           onClose={() => setPreview(null)}
-          actions={preview.table ? (
+          actions={preview.table?.review_reasons?.length ? null : preview.table ? (
             <CopyButton
               label="复制表格"
               hint="复制为带格式的表格，粘贴到 Word / Excel 保留合并单元格"
@@ -291,14 +345,15 @@ export function SearchResults({
             <CopyButton
               label="复制正文"
               hint="复制完整正文"
-              onCopy={() => copyPlainText(preview.text ?? '')}
+              onCopy={() => copyPlainText(previewText)}
             />
           )}
         >
+          <SourceNotes result={preview} />
           {preview.table ? (
             <TableView table={preview.table} />
           ) : (
-            <pre className="preview-text">{preview.text}</pre>
+            <pre className="preview-text">{previewText}</pre>
           )}
         </PreviewOverlay>
       )}

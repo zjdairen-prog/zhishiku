@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 export function PreviewOverlay({
@@ -12,28 +12,32 @@ export function PreviewOverlay({
   children: ReactNode;
   actions?: ReactNode;
 }) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.open = true;
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      dialog.close?.();
       document.body.style.overflow = previous;
     };
-  }, [onClose]);
+  }, []);
 
   return createPortal(
-    <div
+    <dialog
+      ref={dialogRef}
       className="preview-overlay"
-      role="dialog"
       aria-modal="true"
       aria-label={title}
-      onClick={onClose}
+      onCancel={onClose}
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget && event.button === 0) onClose();
+      }}
     >
-      <div className="preview-panel" onClick={(event) => event.stopPropagation()}>
+      <div className="preview-panel">
         <div className="preview-head">
           <strong>{title}</strong>
           <div className="preview-head-actions">
@@ -50,7 +54,7 @@ export function PreviewOverlay({
         </div>
         <div className="preview-body">{children}</div>
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 }
