@@ -137,7 +137,7 @@ def finish(folder, info, *, exe=None, setup=None, public=None):
         for name in ("Backup.cmd", "Verify.cmd", "Stop.cmd", "Upgrade.cmd"):
             shutil.copyfile(BASE / name, folder / name)
     else:
-        for name in ("kbctl.py", "release_library.py"):
+        for name in ("kbctl.py", "release_library.py", "public_runtime.py"):
             shutil.copyfile(BASE / name, folder / name)
     shutil.copyfile(BASE.parents[1] / "LICENSE", folder / "LICENSE.txt")
     for name in ("OFFLINE.md", "Apache-2.0.txt"):
@@ -177,7 +177,12 @@ def finish(folder, info, *, exe=None, setup=None, public=None):
     if setup:
         need(exe and public, "图形向导需要命令行启动器和标准目录")
         shutil.copyfile(setup, folder / "Setup.exe")
-        for name in ("kbctl.py", "release_library.py", "wizard.py"):
+        for name in (
+            "kbctl.py",
+            "release_library.py",
+            "wizard.py",
+            "public_runtime.py",
+        ):
             shutil.copyfile(BASE / name, folder / name)
     shutil.copyfile(BASE / "DISTRIBUTION.md", folder / "DISTRIBUTION.md")
     write(folder / "release.json", info)
@@ -203,6 +208,7 @@ def attachments(folder, destination):
         "OHKB.exe",
         "Setup.exe",
         "kbctl.py",
+        "public_runtime.py",
         "release_library.py",
         "wizard.py",
         "DISTRIBUTION.md",

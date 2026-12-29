@@ -1,6 +1,10 @@
 # 独立 Docker 部署和发行指南
 
-本目录是 Windows x64 内部验证候选版。先看[分发许可审查](DISTRIBUTION.md)，不应把内部验收包直接公开上传。目标机器只需可用的 Docker Desktop、Linux x86-64 容器和完整介质。API 容器同时托管网页与 MCP，另有通用 worker、向量写入 worker、CPU 向量服务、PostgreSQL、Redis、Qdrant。工具容器只在维护时启动。仅发布回环地址的 Web 端口。接收方步骤见 [OFFLINE.md](OFFLINE.md)。
+使用 GitHub Releases 的用户请先阅读[公开基础版安装说明](PUBLIC.md)和[使用范围](PUBLIC-RIGHTS.md)。公开版通过 `build_public.py` 单独打包，只接受核定的部令包、带许可和模型卡的检索模型包、Windows 安装工具及必要源码。构建时从源码中移除校订正文、定位配方和演示数据，保留校验摘要。安装时在用户电脑上获取镜像和依赖，其他标准须自备。
+
+## 内部离线介质与迁移
+
+以下内容适用于内部离线验收和私有数据迁移。先看[分发许可审查](DISTRIBUTION.md)，不应把内部验收包直接公开上传。目标机器只需可用的 Docker Desktop、Linux x86-64 容器和完整介质。API 容器同时托管网页与 MCP，另有通用 worker、向量写入 worker、CPU 向量服务、PostgreSQL、Redis、Qdrant。工具容器只在维护时启动。仅发布回环地址的 Web 端口。接收方步骤见 [OFFLINE.md](OFFLINE.md)。
 
 ## 先选择操作
 

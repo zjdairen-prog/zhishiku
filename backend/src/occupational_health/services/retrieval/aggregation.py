@@ -9,6 +9,7 @@ from itertools import zip_longest
 from pathlib import Path
 
 from occupational_health.services.retrieval.engineering import engineering_task
+from occupational_health.services.retrieval.table_updates import public_base
 from occupational_health.services.retrieval.methods import analyte
 from occupational_health.services.retrieval.support import (
     method_passage,
@@ -29,7 +30,9 @@ from occupational_health.services.retrieval.terms import (
 # Pin provenance only among otherwise indistinguishable, same-page copies.
 # File hashes were checked against the listed official attachments.
 _OFFICIAL_COPIES = frozenset(
-    json.loads(Path(__file__).with_name("official_copies.json").read_bytes())
+    ()
+    if public_base()
+    else json.loads(Path(__file__).with_name("official_copies.json").read_bytes())
 )
 
 

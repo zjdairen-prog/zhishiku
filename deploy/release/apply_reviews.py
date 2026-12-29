@@ -27,11 +27,13 @@ from occupational_health.services.masking.service import mask_text
 from occupational_health.services.retrieval.local_reviews import registry, generate
 from occupational_health.services.retrieval.table_corrections import _decode, correction
 from occupational_health.services.retrieval.table_updates import (
+    binding_digest,
     checked_record,
     expected,
     manifest,
+    public_base,
 )
-from occupational_health.services.retrieval.table_upgrade import run
+from occupational_health.services.retrieval.table_upgrade import inspect, run
 from occupational_health.workers.pipeline import point_payload, _embedding_text
 
 
@@ -44,11 +46,19 @@ def merge(folder, root, visible):
     changed = False
     incoming = folder / "reviewed_tables.json"
     allowed = {rec["key"]: expected()[tid] for tid, rec in registry().items()}
-    # No cross-copy import from a private ledger. Official variants are rebuilt locally.
+    # Private packages retain their verified locators. Public builds use only
+    # signatures, so incoming records must match their own PDF and entire key.
     if incoming.is_file():
         raw = manifest(incoming.read_bytes())["tables"]
+        public = public_base()
+        if public:
+            allowed = {rec["key"]: signature for _, rec, signature in bindings(raw)}
         for key, rec in raw.items():
-            if key not in allowed or key.split(":")[0] not in visible or key in entries:
+            if key.split(":")[0] not in visible or key in entries:
+                continue
+            if public and rec["checksum"] in public["old_checksums"]:
+                checked_record(key, rec)
+            if key not in allowed:
                 continue
             checked = checked_record(key, rec, allowed[key])
             _decode(checked["data"])
@@ -69,9 +79,9 @@ def merge(folder, root, visible):
                 entries[key] = entry
                 changed = True
     if changed:
-        index.write_text(
-            json.dumps(current, ensure_ascii=False, allow_nan=False), "utf8"
-        )
+        payload = json.dumps(current, ensure_ascii=False, allow_nan=False).encode()
+        inspect(payload, root, verify_pdfs=True)
+        index.write_bytes(payload)
         run(root, "check", verify_pdfs=True)
     return entries
 
@@ -92,7 +102,7 @@ def current_parents(db, doc):
 
 
 def bound(c, h, records, root):
-    entry = binding_for(c.table_id, h)
+    entry = binding_for(c.table_id, h, records)
     if (
         not entry
         or entry["key"] not in records
@@ -102,7 +112,7 @@ def bound(c, h, records, root):
         return False
     if c.block_type == "text" and c.chunker_version == "review-v1":
         row = checked_record(
-            entry["key"], records[entry["key"]], expected()[c.table_id]
+            entry["key"], records[entry["key"]], binding_digest(c.table_id, h)
         )["data"]
         return (
             row.get("non_table")
@@ -244,7 +254,7 @@ def attach(root, entries, managed):
     """Append missing parents only on importer-owned copies. Leave user edits in place."""
     config = get_settings()
     by_file = defaultdict(list)
-    for tid, entry, signature in bindings():
+    for tid, entry, signature in bindings(entries):
         key = entry["key"]
         if key in entries and entries[key]["checksum"] == signature:
             by_file[key[:64]].append((tid, entries[key]["data"]))

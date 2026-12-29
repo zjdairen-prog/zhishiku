@@ -52,9 +52,9 @@
 
 ### Windows Docker 安装与标准更新
 
-使用 [独立部署与发行指南](deploy/release/README.md) 构建发行介质，或按[接收方操作说明](deploy/release/OFFLINE.md)启动。新部署通过独立卷运行，不覆盖旧版数据。个人备份含账号、配置和全部资料，严禁上传到公开 Release。对外发行通过 Setup.exe 安装。参考目录中 1 份部令随包，506 份原件可按需从官方渠道校验获取，其余 63 份分开列出。校订按本机合法取得的原件核验，单独统计已登记及已关联的数量。向导按实际可检索的原件指纹显示进度，升级在新卷核验后切换。
+从 [GitHub Releases](https://github.com/zjdairen-prog/zhishiku/releases) 下载同版的 `OHKB-Setup.zip`、`model.zip` 和 `SHA256SUMS.txt`。校验后解压启动包，将未解压的模型包放到 `Setup.exe` 旁。首次安装需联网从上游获取依赖并在本机构建 Docker 镜像，详见[安装与维护](deploy/release/PUBLIC.md)。
 
-Windows Docker 内部验收版的[安装、升级和授权记录](deploy/release/OFFLINE.md)包含私有数据恢复方法。新版安装包使用 Redis 7.2.17，老库保留本机 Redis 7.4.11。GB 39800.1 未核实使用范围时，仅作待核提醒。
+公开基础版含标准目录、检索模型和《煤矿安全规程》（应急管理部令第 17 号）。其余标准和校订由用户按权利范围自行提供。用户资料与升级备份保存在私人实例中，禁止公开上传。专业使用 GB 39800.1 前请核实[机构使用范围](deploy/release/PUBLIC-RIGHTS.md)。
 
 本轮更新说明见[版本记录](CHANGELOG.md)。已有本地知识库请先查阅[校订升级与数据备份恢复](docs/校订升级与备份恢复.md)。源码只包含校验摘要和校注增量，原始文件、校订正文、模型与数据库需要单独配置或从私有备份恢复。
 

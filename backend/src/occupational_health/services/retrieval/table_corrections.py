@@ -125,7 +125,7 @@ def correction(record: dict, *, root: Path | None = None) -> tuple[dict | None, 
             from occupational_health.services.retrieval.local_reviews import binding_for
             from occupational_health.services.extraction.table_html import rows_to_html
 
-            locator = binding_for(tid, sha)
+            locator = binding_for(tid, sha, _manifest(index.read_bytes()))
             if (
                 locator
                 and locator["key"].startswith(sha + ":")

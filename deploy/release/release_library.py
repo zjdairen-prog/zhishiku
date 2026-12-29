@@ -156,7 +156,11 @@ def validate(data):
             old = row["legacy"]
             check(
                 set(old) == {"sha256", "size", "title", "issued", "effective", "status"}
-                and (mode == "online" or (mode == "licensed" and i == 487))
+                and (
+                    mode == "online"
+                    or (mode == "manual" and i == 49)
+                    or (mode == "licensed" and i == 487)
+                )
                 and row["suffix"] == ".pdf"
                 and 0 < old["size"] <= LIMIT
                 and old["sha256"] not in aliases

@@ -10,7 +10,12 @@ from functools import lru_cache
 from pathlib import Path
 
 from occupational_health.services.extraction.pdf_reader import layout as open_layout, glyphs
-from occupational_health.services.retrieval.table_updates import expected, checked_record
+from occupational_health.services.retrieval.table_updates import (
+    checked_record,
+    expected,
+    logical_digest,
+    public_base,
+)
 
 ORDER = "f1f0151530922fe8e57d22a270a9fd41642d84cd40a83144f918f218540125c2"
 
@@ -94,6 +99,8 @@ def reconstruct(recipe, text):
 
 @lru_cache(maxsize=1)
 def registry():
+    if public_base():
+        return {}
     meta = json.loads(Path(__file__).with_name("local_review_map.json").read_bytes())
     if meta["format"] != 1 or set(meta["records"]) != set(expected()):
         raise ValueError("校订定位信息与本版登记不符")
@@ -168,9 +175,33 @@ def scan_page(path, number):
     return result["text"]
 
 
-def bindings():
+def bindings(records=None):
     from occupational_health.services.retrieval.table_updates import page_variants
 
+    if public_base():
+        # No rows, page layout or reconstruction recipes in the public package.
+        # Locate each supplied record by its trusted key+data signature, never
+        # by a title or by a table ID supplied by the importing user.
+        registered = {signature: tid for tid, signature in expected().items()}
+        for key, row in (records or {}).items():
+            signature = row["checksum"]
+            tid = registered.get(logical_digest(key, signature))
+            if tid is None:
+                continue
+            if not re.fullmatch("[0-9a-f]{64}:[1-9][0-9]*:[1-9][0-9]*:[0-9a-f]{64}", key):
+                raise ValueError("用户校订定位键无效")
+            # The locator names the original fragment. A reviewed table can
+            # span adjacent pages and its signed page range takes precedence.
+            pages = checked_record(key, row, signature)["data"]["pages"]
+            if (
+                not isinstance(pages, list)
+                or len(pages) != 2
+                or any(type(p) is not int for p in pages)
+                or not 1 <= pages[0] <= pages[1]
+            ):
+                raise ValueError("用户校订页码异常")
+            yield tid, {"key": key, "pages": pages, "mode": "licensed"}, signature
+        return
     variants = page_variants()
     for tid, rec in registry().items():
         yield tid, rec, expected().get(tid)
@@ -187,9 +218,10 @@ def bindings():
             yield tid, dict(rec, key=alt["key"], text_hashes=alt["text"]), alt["checksum"]
 
 
-def binding_for(tid, h):
+def binding_for(tid, h, records=None):
     return next(
-        (rec for t, rec, _ in bindings() if tid == t and rec["key"].startswith(h + ":")), None
+        (rec for t, rec, _ in bindings(records) if tid == t and rec["key"].startswith(h + ":")),
+        None,
     )
 
 

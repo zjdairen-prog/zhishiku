@@ -27,6 +27,7 @@ TEAL = "#006c65"
 MUTED = "#466074"
 BG = "#f0f4f7"
 WHITE = "#ffffff"
+PUBLIC_BASE = "public-base-v1"
 
 
 def read(path):
@@ -72,7 +73,13 @@ def preflight(bundle, home, port, new):
         timeout=20,
     )
     library.check(comp.returncode == 0, "缺少 Docker Compose")
-    if new:
+    if new and info.get("distribution") == PUBLIC_BASE:
+        library.check(
+            (bundle / "model.zip").is_file()
+            and (bundle / "runtime/deploy/release/Dockerfile").is_file(),
+            "请完整解压安装包，保留 runtime 目录，并将 model.zip 放在 Setup.exe 旁。",
+        )
+    elif new:
         library.check(
             (bundle / "model.zip").is_file()
             and all(
@@ -137,7 +144,9 @@ def launch(bundle, argv, password, events):
 class Wizard:
     def __init__(self, win, bundle):
         self.win, self.bundle = win, bundle
-        self.data = library.catalog(bundle, read(bundle / "release.json"))
+        info = read(bundle / "release.json")
+        self.public = info.get("distribution") == PUBLIC_BASE
+        self.data = library.catalog(bundle, info)
         self.rows = {str(r["id"]): r for r in self.data["documents"]}
         self.queue = queue.Queue()
         self.busy = False
@@ -163,7 +172,11 @@ class Wizard:
         )
         self.batch = tk.StringVar(value="10")
 
-        win.title("职业健康知识库   ·   安装与更新")
+        win.title(
+            "职业健康知识库   ·   公开基础版"
+            if self.public
+            else "职业健康知识库   ·   安装与更新"
+        )
         win.geometry("990x734")
         win.minsize(920, 700)
         win.configure(bg=BG)
@@ -277,7 +290,7 @@ class Wizard:
 
             def choose():
                 chosen = (
-                    filedialog.askopenfilename(filetypes=[("校订记录", "*.json")])
+                    filedialog.askopenfilename(filetypes=[(label, "*.json")])
                     if browse == "file"
                     else filedialog.askdirectory()
                 )
@@ -291,7 +304,9 @@ class Wizard:
         self.text(p, "准备本机环境", True)
         self.text(
             p,
-            "先启动 Docker Desktop。首次部署建议预留 25 GB，实例目录请单独保存。升级时需额外预留备份和新副本空间。",
+            "先启动 Docker Desktop。首次安装需联网从官方获取软件依赖并在本机构建镜像，请预留至少 25 GB。实例目录请单独保存，升级时需另留备份空间。"
+            if self.public
+            else "先启动 Docker Desktop。首次部署建议预留 25 GB，实例目录请单独保存。升级时需额外预留备份和新副本空间。",
         )
         self.field(p, "实例目录", self.home, "dir")
         self.field(p, "首次安装端口", self.port)
@@ -306,22 +321,27 @@ class Wizard:
         b = sum(r["mode"] == "bundle" for r in self.rows.values())
         self.text(
             p,
-            f"随包 {b} 份，另可从官网核对 {n} 份。GB 39800.1 不自动下载。仅允许机构按许可范围自备正版原件。",
+            f"基础版随包提供 {b} 份规章。标准和校订不自动下载。安装后可在下方选择有权使用的原件目录，在“升级与备份”中补入原件和私人校订。"
+            if self.public
+            else f"随包 {b} 份，另可从官网核对 {n} 份。GB 39800.1 不自动下载。仅允许机构按许可范围自备正版原件。",
         )
         self.field(p, "自备原件（可选）", self.folder, "dir")
-        line = self.row(p)
-        ttk.Checkbutton(
-            line, text="从官方获取缺件，仅供本人有权使用的范围", variable=self.online
-        ).pack(side="left")
-        ttk.Label(line, text="   每次最多").pack(side="left")
-        ttk.Combobox(
-            line,
-            width=6,
-            values=("5", "10", "30", "全部"),
-            textvariable=self.batch,
-            state="readonly",
-        ).pack(side="left", padx=6)
-        ttk.Label(line, text="份，按需分批建索引").pack(side="left")
+        if not self.public:
+            line = self.row(p)
+            ttk.Checkbutton(
+                line,
+                text="从官方获取缺件，仅供本人有权使用的范围",
+                variable=self.online,
+            ).pack(side="left")
+            ttk.Label(line, text="   每次最多").pack(side="left")
+            ttk.Combobox(
+                line,
+                width=6,
+                values=("5", "10", "30", "全部"),
+                textvariable=self.batch,
+                state="readonly",
+            ).pack(side="left", padx=6)
+            ttk.Label(line, text="份，按需分批建索引").pack(side="left")
         tools = self.row(p)
         self.button(tools, "检查环境", lambda: self.run("check"))
         self.install = self.button(tools, "开始安装", lambda: self.run("install"), True)
@@ -335,7 +355,14 @@ class Wizard:
         ttk.Entry(bar, textvariable=self.filter, width=23).pack(side="left")
         ttk.Combobox(
             bar,
-            values=["全部来源", *library.LABELS.values()],
+            values=[
+                "全部来源",
+                *(
+                    label
+                    for mode, label in library.LABELS.items()
+                    if not self.public or mode != "online"
+                ),
+            ],
             width=11,
             state="readonly",
             textvariable=self.scope,
@@ -351,7 +378,9 @@ class Wizard:
         self.button(self.links, "查看分发依据", lambda: self.open_ref(True))
         ttk.Label(
             self.links,
-            text="仅核对目录的项目不自动处理。下载方式和自备原件目录见安装页。",
+            text="请在安装页选择自备原件目录。仅目录条目只提供核查线索。"
+            if self.public
+            else "仅核对目录的项目不自动处理。下载方式和自备原件目录见安装页。",
             foreground=MUTED,
         ).pack(side="left")
         ttk.Label(
@@ -451,7 +480,9 @@ class Wizard:
         self.text(p, "校订数据", True)
         self.text(
             p,
-            "标准补件会自动按匹配原件生成可复核的校订。另有使用权的用户可选择本人的 reviewed_tables.json。检索仅采用已匹配的记录。",
+            "可选择本人有权使用的 reviewed_tables.json。先在安装页选原件目录，再补件。GB 39800.1 需另附机构授权记录和同目录的 evidence.pdf。"
+            if self.public
+            else "标准补件会自动按匹配原件生成可复核的校订。另有使用权的用户可选择本人的 reviewed_tables.json。检索仅采用已匹配的记录。",
         )
         self.field(p, "校订文件", self.reviews, "file")
         self.field(p, "机构授权记录", self.permission, "file")
@@ -547,14 +578,16 @@ class Wizard:
                     "所选项只核对元数据，不自动获取",
                 )
                 args.extend(["--ids", *selected])
-                if any(self.rows[k]["mode"] == "online" for k in selected):
+                if not self.public and any(
+                    self.rows[k]["mode"] == "online" for k in selected
+                ):
                     if not messagebox.askokcancel(
                         "从官网获取",
                         "将联网核对原件、在本机建索引。第 487 项不参与自动下载。请确认其他文件的用途和授权范围。",
                     ):
                         return
                     args.append("--official")
-            elif self.online.get():
+            elif not self.public and self.online.get():
                 args.append("--official")
                 if self.batch.get() != "全部":
                     args.extend(["--limit", self.batch.get()])

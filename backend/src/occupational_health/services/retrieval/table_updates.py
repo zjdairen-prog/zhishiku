@@ -9,6 +9,8 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+_ALTERNATE = "0395a78ffcf62e8e55bbd1cd84ba006f9a13e1ad8c1f82a9412eebb975a25d56"
+
 
 def _unique(pairs):
     result = {}
@@ -55,8 +57,40 @@ def expected() -> dict[str, str]:
 
 
 @lru_cache(maxsize=1)
+def public_base():
+    """Only an explicitly packaged public build may omit the private files."""
+    path = Path(__file__).with_name("public_base.json")
+    if not path.exists():
+        return None
+    doc = parse(path.read_bytes())
+    previous, variants = doc.get("old_checksums"), doc.get("variants")
+    if (
+        doc.get("format") != 1
+        or doc.get("distribution") != "public-base-v1"
+        or not isinstance(previous, list)
+        or not isinstance(variants, dict)
+        or not variants.keys() <= expected().keys()
+    ):
+        raise ValueError("公开基础版校订核验清单无效")
+    signatures = [*previous, *variants.values()]
+    if (
+        any(not isinstance(v, str) or not re.fullmatch("[a-f0-9]{64}", v) for v in signatures)
+        or len(set(signatures)) != len(signatures)
+        or set(signatures).intersection(expected().values())
+    ):
+        raise ValueError("公开基础版校订摘要重复或无效")
+    return doc
+
+
+@lru_cache(maxsize=1)
 def page_variants():
     """Extra physical bindings for the same logical review, never new review IDs."""
+    public = public_base()
+    if public:
+        return {
+            tid: {"sha256": _ALTERNATE, "checksum": digest}
+            for tid, digest in public["variants"].items()
+        }
     variants = parse(Path(__file__).with_name("verified_page_variants.json").read_bytes())
     for tid, row in variants.items():
         if (
@@ -64,7 +98,7 @@ def page_variants():
             or not re.fullmatch("[a-f0-9]{64}", row["checksum"])
             or row["checksum"] in expected().values()
             or not row["key"].startswith(row["sha256"] + ":")
-            or row["sha256"] != "0395a78ffcf62e8e55bbd1cd84ba006f9a13e1ad8c1f82a9412eebb975a25d56"
+            or row["sha256"] != _ALTERNATE
             or len(row["text"]) != row["pages"][1] - row["pages"][0] + 1
             or any(row["pages"][0] <= p <= row["pages"][1] for p in (4, 14))
         ):
@@ -81,13 +115,20 @@ def binding_digest(tid, digest):
 
 def logical_digest(key, signature):
     for tid, v in page_variants().items():
-        if v["key"] == key and v["checksum"] == signature:
+        # Each checksum already covers the entire key and the local record.
+        if (
+            v["checksum"] == signature
+            and key.startswith(v["sha256"] + ":")
+            and v.get("key", key) == key
+        ):
             return expected()[tid]
     return signature
 
 
 @lru_cache(maxsize=1)
 def release() -> tuple[str, dict[str, dict]]:
+    if public_base():
+        return "public-base-v1", {}
     doc = parse(Path(__file__).with_name("reviewed_table_updates.json").read_bytes())
     if doc.get("format") != 1 or not doc.get("version") or not doc.get("updates"):
         raise ValueError("缺少有效的校订升级说明")
@@ -139,6 +180,11 @@ def checked_record(key: str, record: dict, required: str | None = None) -> dict:
     old = record["checksum"]
     if checksum(key, record["data"]) != old:
         raise ValueError("原校订记录校验失败")
+    public = public_base()
+    if public and old in public["old_checksums"]:
+        raise ValueError(
+            "公开基础版不含旧校订转换数据，未覆盖原记录。请在具备对应校订的旧版环境完成升级并核验后，再导入本人有权使用的最新版备份。"
+        )
     if old != required:
         patch = release()[1].get(old)
         if patch:

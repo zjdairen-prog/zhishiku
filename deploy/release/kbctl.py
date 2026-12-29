@@ -23,6 +23,7 @@ from urllib.request import ProxyHandler, build_opener
 from uuid import uuid4
 
 import release_library as library
+import public_runtime
 
 BASE = (
     Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
@@ -190,7 +191,15 @@ def model_install(home, bundle, info, source=None):
                 "缺少或损坏的 model.zip",
             )
             with zipfile.ZipFile(archive) as z:
-                need(sorted(z.namelist()) == sorted(MODEL_FILES), "模型包文件清单异常")
+                parts = list(MODEL_FILES)
+                if info.get("distribution") == public_runtime.PUBLIC:
+                    parts.append("Apache-2.0.txt")
+                    need(
+                        z.read("Apache-2.0.txt")
+                        == (bundle / "Apache-2.0.txt").read_bytes(),
+                        "模型授权声明不匹配",
+                    )
+                need(sorted(z.namelist()) == sorted(parts), "模型包文件清单异常")
                 for name in MODEL_FILES:
                     need(z.getinfo(name).file_size < 2**31, "模型文件过大")
                     (target / name).parent.mkdir(exist_ok=True, parents=True)
@@ -203,8 +212,12 @@ def model_install(home, bundle, info, source=None):
 
 
 def prepare_images(bundle, info, *, force=False):
-    validate_release(info)
     need(digest(bundle / "stack.yaml") == info["stack"], "部署配置与发行清单不符")
+    if info.get("distribution") == public_runtime.PUBLIC:
+        public_runtime.provision(bundle, info, docker, image_id, force)
+        validate_release(info)
+        return
+    validate_release(info)
     if not force and all(image_id(i) == i for i in info["images"].values()):
         return
     parts = info.get("parts", [])
@@ -809,6 +822,22 @@ def main(argv=None):
         or a in ("install", "upgrade", "sync"),
         "当前操作不支持补件参数",
     )
+    if (
+        a in ("install", "restore", "upgrade", "sync", "load")
+        and (bundle / "release.json").is_file()
+        and read(bundle / "release.json").get("distribution") == public_runtime.PUBLIC
+    ):
+        need(
+            not (
+                args.official or args.limit or args.seed or (bundle / "seed").exists()
+            ),
+            "基础版只能使用随包规章和您有权使用的自备资料",
+        )
+        data = library.catalog(bundle, read(bundle / "release.json"))
+        need(
+            not any(r["mode"] == "online" for r in data["documents"]),
+            "基础版不能自动获取标准",
+        )
     need(not args.seed or a == "install", "现有库不能导入初始化包")
     need(not args.backup or a == "restore", "私有备份只能用于独立还原")
     print("职业健康知识库  |  本机 Docker 部署", flush=True)
@@ -881,6 +910,8 @@ def main(argv=None):
         elif a in ("sync", "upgrade"):
             active = Instance.current(home)
             info = read(bundle / "release.json")
+            if info.get("distribution") == public_runtime.PUBLIC:
+                prepare_images(bundle, info)
             with library_plan(args, home, bundle, info, active) as plan:
                 if plan or a == "upgrade":
                     active = change(home, bundle, args.models, plan=plan)
