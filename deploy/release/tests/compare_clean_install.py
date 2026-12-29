@@ -114,7 +114,28 @@ def capture(n, payload, post, chunks, old):
                 failures.append(f"{row['id']}[{pos}]")
             all_sources += 1
         checked += 1
+    # Keep the original strict failure intact. Also verify the real product
+    # refuses conclusions when a user has not provided a reviewed source.
+    ungrounded = None
+    if old:
+        challenge = old["challenge"]
+        decision = trial.review(
+            trial.ReviewRequest(**payload, findings=[dict(challenge, citations=[])]),
+            chunks,
+        )
+        judged = next(
+            x for x in decision["items"] if x["item_id"] == challenge["item_id"]
+        )
+        ungrounded = (
+            judged["state"] == "review" and "缺少具体条款依据" in judged["issues"]
+        )
+        if not ungrounded:
+            failures.append(challenge["item_id"] + ":unsupported")
+    for row in record["items"]:
+        if not row["sources"] and row["state"] == "candidate":
+            failures.append(row["id"] + ":no-source")
     record.update(
+        unsupported_claim_rejected=ungrounded,
         strict_error=failure,
         checked_citations=checked,
         checked_all_sources=all_sources,

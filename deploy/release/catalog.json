@@ -3869,7 +3869,7 @@
       "key": "GBZ 337",
       "issued": "",
       "effective": "2025-08-01",
-      "url": "https://wsbz.nhc.gov.cn/wsbzw/upload/news/e719e34e751d40b798dee37d7fc7a331.pdf",
+      "url": "https://www.nhc.gov.cn/wjw/pyl/202504/cc79eb35af324488bc1ba698cd868d85/files/1746003003172_89544.pdf",
       "transport": "23fee10cb36ab5adeb605b3a6ec92f951692e49a1fb56e390bda1cbb29459aa1",
       "bytes": 267894,
       "basis": [
@@ -3877,9 +3877,10 @@
         "https://www.samr.gov.cn/zw/zfxxgk/zc/xzgfxwj/art/2023/art_c44befe504da4147b380884f8f1372a2.html"
       ],
       "mode": "online",
-      "evidence": "官网 PDF 摘要一致",
+      "evidence": "卫生健康标准网原入口不稳定。国家卫生健康委主站同一标准附件已逐字节校验，摘要一致。",
       "rights": "未取得该标准及其全文索引的书面网络传播许可，暂不随包。",
       "references": [
+        "https://www.nhc.gov.cn/wjw/pyl/202504/cc79eb35af324488bc1ba698cd868d85/files/1746003003172_89544.pdf",
         "https://wsbz.nhc.gov.cn/wsbzw/upload/news/e719e34e751d40b798dee37d7fc7a331.pdf",
         "https://wsbz.nhc.gov.cn/wsbzw/article/7/2025/4/4090028195cb498a0196414e78200030.html"
       ]
@@ -4380,7 +4381,7 @@
       "key": "GBZ 336",
       "issued": "",
       "effective": "2025-08-01",
-      "url": "https://wsbz.nhc.gov.cn/wsbzw/upload/news/5d52c40d0b9945a38209c8073eb6d576.pdf",
+      "url": "https://www.nhc.gov.cn/wjw/pyl/202504/2aff1c0a10ee43bbb421e4ce87bcf412/files/1746003001472_64222.pdf",
       "transport": "ed5a34ab78d10452efa2ee5f73622f3f64b86875d141b7bbce0f2816aed97b20",
       "bytes": 338447,
       "basis": [
@@ -4388,9 +4389,10 @@
         "https://www.samr.gov.cn/zw/zfxxgk/zc/xzgfxwj/art/2023/art_c44befe504da4147b380884f8f1372a2.html"
       ],
       "mode": "online",
-      "evidence": "官网 PDF 摘要一致",
+      "evidence": "卫生健康标准网原入口不稳定。国家卫生健康委主站同一标准附件已逐字节校验，摘要一致。",
       "rights": "未取得该标准及其全文索引的书面网络传播许可，暂不随包。",
       "references": [
+        "https://www.nhc.gov.cn/wjw/pyl/202504/2aff1c0a10ee43bbb421e4ce87bcf412/files/1746003001472_64222.pdf",
         "https://wsbz.nhc.gov.cn/wsbzw/upload/news/5d52c40d0b9945a38209c8073eb6d576.pdf",
         "https://wsbz.nhc.gov.cn/wsbzw/article/7/2025/4/4090028195cb498a0196414e78200030.html"
       ]

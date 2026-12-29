@@ -12,6 +12,7 @@ import tempfile
 import time
 import zipfile
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -76,9 +77,121 @@ def safe_url(url, *, download=False):
     )
 
 
+ACQUISITION = "official-v1"
+CLIENT_ID = "OHKB"
+AGENT = "OHKB/1.1 (user-initiated standards verification)"
+STOP_HTTP = {401, 403, 405, 407, 412, 429, 445, 451}
+
+
+class SitePaused(ValueError):
+    """Explicit access restriction, challenge or unavailable access policy."""
+
+
+def eligibility(row):
+    """Bind an entry to the exact reviewed edition, attachment and host."""
+    fields = ("id", "number", "sha256", "size", "url", "transport", "bytes", "referrer")
+    raw = json.dumps(
+        [row.get(field) for field in fields], ensure_ascii=False, separators=(",", ":")
+    )
+    return hashlib.sha256(raw.encode("utf8")).hexdigest()
+
+
+def reviewed(row):
+    rights = row.get("permission") or {}
+    return (
+        row["mode"] == "online"
+        and rights.get("condition") == "confirm_existing_rights"
+        and rights.get("binding") == eligibility(row)
+        and rights.get("extractable") is True
+        and rights.get("redistribution") is False
+        and rights.get("professional_use") == "not_granted"
+        and rights.get("source_terms") in row["basis"]
+        and row["id"] != 487
+    )
+
+
+def host_rules(url):
+    """Fetch the publisher's own robots policy once per invocation, with no redirects."""
+    from urllib.robotparser import RobotFileParser
+
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, *args):
+            raise SitePaused("网站规则跳转，请手动核查")
+
+    name = urlsplit(url).hostname
+    target = "https://" + name + "/robots.txt"
+    robot = RobotFileParser(target)
+    try:
+        with build_opener(NoRedirect()).open(
+            Request(target, headers={"User-Agent": AGENT}), timeout=14
+        ) as resp:
+            payload = resp.read(512001)
+            if (
+                resp.status != 200
+                or len(payload) > 512000
+                or "html" in resp.headers.get("Content-Type", "").lower()
+            ):
+                raise SitePaused("网站规则无法核实")
+            robot.parse(payload.decode("utf-8-sig", "replace").splitlines())
+    except HTTPError as e:
+        if e.code in (404, 410):
+            robot.parse([])
+        else:
+            raise SitePaused(f"网站规则暂不可用 HTTP {e.code}") from e
+    except (OSError, http.client.HTTPException) as e:
+        raise SitePaused("网站规则暂不可用") from e
+    return robot
+
+
+class DownloadSession:
+    def __init__(self):
+        self.rules = {}
+        self.paused = {}
+        self.last = {}
+        self.errors = {}
+
+    def check(self, row):
+        url = row["url"]
+        check(safe_url(url, download=True), "来源不合规")
+        site = urlsplit(url).hostname
+        if site in self.paused:
+            raise SitePaused(self.paused[site])
+        if site not in self.rules:
+            self.rules[site] = host_rules(url)
+        rules = self.rules[site]
+        check(rules.can_fetch(CLIENT_ID, url), "网站规则未允许获取此路径")
+        rate = rules.request_rate(CLIENT_ID)
+        delay = max(
+            1,
+            rules.crawl_delay(CLIENT_ID) or 0,
+            rate.seconds / max(1, rate.requests) if rate else 0,
+        )
+        if delay > 60:
+            raise SitePaused("站点要求较长间隔，请手动核查")
+        wait = self.last.get(site, 0) + delay - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        self.last[site] = time.monotonic()
+
+    def error(self, row, exc):
+        site = urlsplit(row["url"]).hostname
+        self.errors[site] = self.errors.get(site, 0) + 1
+        if isinstance(exc, SitePaused):
+            self.paused[site] = str(exc)
+        elif self.errors[site] >= 3:
+            self.paused[site] = "该站连续失败，本轮暂停"
+        if isinstance(exc, HTTPError):
+            return f"HTTP {exc.code}"
+        if isinstance(exc, ValueError):
+            return str(exc)[:100]
+        return type(exc).__name__
+
+
 class OfficialRedirects(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         check(safe_url(newurl, download=True), "拒绝非官方地址跳转")
+        if getattr(self, "strict", False):
+            raise SitePaused("原件地址已跳转，请人工复核来源")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -245,7 +358,7 @@ def public_path(bundle, row):
     return path
 
 
-def obtain(cache, row, opener):
+def obtain(cache, row, opener, session=None):
     check(
         row.get("id") != 487
         and row.get("mode") != "licensed"
@@ -259,6 +372,10 @@ def obtain(cache, row, opener):
     size = row["bytes"]
     check(is_sha(digest) and 0 < size <= LIMIT, "远程文件大小异常")
     target = cache / digest
+    check(
+        not target.is_symlink() and target.resolve().parent == cache.resolve(),
+        "缓存文件不能为链接",
+    )
     if target.is_file() and target.stat().st_size == size and sha(target) == digest:
         return target
     tmp = cache / (digest + ".part")
@@ -272,7 +389,7 @@ def obtain(cache, row, opener):
             offset = 0
         req = Request(
             url,
-            headers={"User-Agent": "OHKB installer/1.0", "Accept-Encoding": "identity"},
+            headers={"User-Agent": AGENT, "Accept-Encoding": "identity"},
         )
         if row.get("referrer"):
             check(url == AQ_DOCUMENT and row["referrer"] == AQ_INDEX, "发布页不匹配")
@@ -280,7 +397,11 @@ def obtain(cache, row, opener):
         if offset:
             req.add_header("Range", f"bytes={offset}-")
         try:
+            if session:
+                session.check(row)
             with opener.open(req, timeout=35) as response:
+                if "html" in response.headers.get("Content-Type", "").lower():
+                    raise SitePaused("官网要求人工访问，请查看官方入口")
                 check(safe_url(response.geturl(), download=True), "非官方链接")
                 if response.status == 206:
                     check(
@@ -297,6 +418,13 @@ def obtain(cache, row, opener):
                         f.write(chunk)
             if tmp.stat().st_size == size:
                 break
+        except HTTPError as exc:
+            if exc.code in STOP_HTTP or exc.headers.get("Retry-After"):
+                raise SitePaused(
+                    f"官网限制访问 HTTP {exc.code}，请按站点要求核查"
+                ) from exc
+            if exc.code not in {408, 500, 502, 503, 504} or trial == 2:
+                raise
         except (OSError, http.client.HTTPException):
             if trial == 2:
                 raise
@@ -309,9 +437,22 @@ def obtain(cache, row, opener):
     return target
 
 
-def resolve_pdf(cache, row, opener):
-    path = obtain(cache, row, opener)
+def resolve_pdf(cache, row, opener, session=None):
     h = row["sha256"]
+    check(is_sha(h), "原件指纹异常")
+    target = cache / h
+    check(
+        not target.is_symlink() and target.resolve().parent == cache.resolve(),
+        "缓存原件不能为链接",
+    )
+    if (
+        row["transport"] != h
+        and target.is_file()
+        and target.stat().st_size == row["size"]
+        and sha(target) == h
+    ):
+        return target
+    path = obtain(cache, row, opener, session)
     if row["transport"] == h:
         return path
     # ZIP attachments may contain multiple standards. Select by size and hash only.
@@ -369,8 +510,16 @@ def stage(
     limit=None,
     log=print,
     license_sha=None,
+    confirmed=False,
 ):
     rows = data["documents"]
+    gated = data.get("acquisition") == ACQUISITION
+    if gated and online:
+        check(confirmed is True, "必须先确认官网自动获取、本地保存及索引权限")
+        check(
+            all(reviewed(r) for r in rows if r["mode"] == "online"),
+            "许可登记与原件不符，禁止联网",
+        )
     if ids:
         check(ids.issubset({r["id"] for r in rows}), "目录中没有所选序号")
     selected = [
@@ -382,11 +531,15 @@ def stage(
     cache = home / "official-cache"
     cache.mkdir(mode=0o700, exist_ok=True)
     check(cache.resolve().parent == home and not cache.is_symlink(), "下载目录异常")
-    opener = build_opener(OfficialRedirects())
+    redirects = OfficialRedirects()
+    redirects.strict = gated
+    opener = build_opener(redirects)
+    session = DownloadSession() if gated and online else None
     prepared = {}
     failed = {}
     downloads = 0
-    unavailable = set()
+    unavailable = {}
+    archives = set()
     for r in sorted(selected, key=lambda x: x["mode"] != "bundle"):
         h = r["sha256"]
         if r["mode"] == "bundle":
@@ -411,13 +564,21 @@ def stage(
             continue
         if r["mode"] != "online" or not online or (limit and downloads >= limit):
             continue
-        if r["transport"] in unavailable:
-            failed[h] = "attachment unavailable"
-            continue
         downloads += 1
+        if r["transport"] in unavailable:
+            failed[h] = unavailable[r["transport"]]
+            continue
         log(f"核对官网附件 {downloads} · #{r['id']} {r['number']}")
         try:
-            prepared[h] = resolve_pdf(cache, r, opener)
+            if session and h != r["transport"]:
+                archives.add(r["transport"])
+            prepared[h] = (
+                resolve_pdf(cache, r, opener, session)
+                if session
+                else resolve_pdf(cache, r, opener)
+            )
+            if session:
+                session.errors[urlsplit(r["url"]).hostname] = 0
         except (
             OSError,
             http.client.HTTPException,
@@ -425,9 +586,19 @@ def stage(
             zipfile.BadZipFile,
             RuntimeError,
         ) as exc:
-            unavailable.add(r["transport"])
-            failed[h] = type(exc).__name__
-            log(f"#{r['id']} 未取得同一原件，可在目录中查看入口后重试")
+            detail = session.error(r, exc) if session else type(exc).__name__
+            unavailable[r["transport"]] = detail
+            failed[h] = detail
+            log(f"#{r['id']} {detail}，未写入。请核查官网或重试。")
+    for digest in archives:
+        file = cache / digest
+        if (
+            is_sha(digest)
+            and not file.is_symlink()
+            and file.is_file()
+            and sha(file) == digest
+        ):
+            file.unlink()
     return prepared, failed
 
 
@@ -539,4 +710,30 @@ def report(data, state, failures=None):
         expected_points=data["points"],
         expected_reviews=data["reviews"],
         status=statuses,
+        failed_ids=[
+            r["id"]
+            for r in data["documents"]
+            if statuses[str(r["id"])] == "获取失败，可重试"
+        ],
+        failure_details={
+            str(r["id"]): failures[r["sha256"]]
+            for r in data["documents"]
+            if statuses[str(r["id"])] == "获取失败，可重试"
+        },
+        official_total=sum(r["mode"] == "online" for r in data["documents"]),
+        official_searchable=sum(
+            r["mode"] == "online" and statuses[str(r["id"])] == "已检索"
+            for r in data["documents"]
+        ),
+        missing_ids=[
+            r["id"]
+            for r in data["documents"]
+            if not fingerprints(r).intersection(state["stored"])
+        ],
+        review_ids=[
+            r["id"]
+            for r in data["documents"]
+            if fingerprints(r).intersection(state["stored"])
+            and statuses[str(r["id"])] != "已检索"
+        ],
     )

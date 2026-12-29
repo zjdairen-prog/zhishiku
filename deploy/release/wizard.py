@@ -14,6 +14,7 @@ import tkinter as tk
 import webbrowser
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
+from urllib.parse import urlsplit
 
 import release_library as library
 
@@ -28,10 +29,123 @@ MUTED = "#466074"
 BG = "#f0f4f7"
 WHITE = "#ffffff"
 PUBLIC_BASE = "public-base-v1"
+OFFICIAL = "official-v1"
 
 
 def read(path):
     return json.loads(path.read_bytes())
+
+
+def supports_official(info):
+    return (
+        info.get("distribution") == PUBLIC_BASE and info.get("acquisition") == OFFICIAL
+    )
+
+
+def failed_keys(rows, stats):
+    """Only retry eligible entries in the current instance's coverage snapshot."""
+    ids = stats.get("failed_ids")
+    if not isinstance(ids, list):
+        return []
+    failed = {str(i) for i in ids if type(i) is int}
+    fingerprints = stats.get("failed_fingerprints")
+    return [
+        key
+        for key, row in rows.items()
+        if key in failed
+        and row["mode"] == "online"
+        and (fingerprints is None or fingerprints.get(key) == row["sha256"])
+    ]
+
+
+def confirm_acquisition(win, candidates, limit, retry=False):
+    """Consent is scoped to this operation and is never stored or preselected."""
+    dialog = tk.Toplevel(win)
+    dialog.withdraw()
+    dialog.transient(win)
+    dialog.title("重试失败项" if retry else "核对本次官网下载范围")
+    archive = any(
+        urlsplit(row["url"]).path.lower().endswith(".zip") for _, row in candidates
+    )
+    dialog.geometry("790x550" if archive else "790x490")
+    dialog.minsize(660, 420)
+    body = ttk.Frame(dialog, padding=16)
+    body.pack(fill="both", expand=True)
+    count = len(candidates)
+    quota = count if limit == "全部" else min(count, int(limit))
+    scope = "上次获取失败的官网条目" if retry else "选定范围内的官网条目"
+    ttk.Label(
+        body,
+        text=f"{scope}共 {count} 项，本次最多尝试 {quota} 项。",
+        font=(FONT, 12, "bold"),
+    ).pack(anchor="w")
+    ttk.Label(
+        body,
+        text="请核对下列每个站点及文件的授权。只获准处理部分文件时，请取消后在目录中仅选获准条目。软件不授予使用权，商业报告和再分发须另核。"
+        + (
+            "\n所选含官网 ZIP，可能接收完整压缩包。仅在有权接收整包时勾选。程序只导入确认范围内指纹匹配的 PDF。"
+            if archive
+            else ""
+        ),
+        wraplength=610,
+        foreground=MUTED,
+    ).pack(anchor="w", pady=6)
+    foot = ttk.Frame(body)
+    foot.pack(side="bottom", fill="x")
+    confirmed = tk.BooleanVar(master=dialog, value=False)
+    accepted = False
+
+    def accept():
+        nonlocal accepted
+        if confirmed.get():
+            accepted = True
+            dialog.destroy()
+
+    ttk.Checkbutton(
+        foot,
+        text="我已核实有权从所列官网自动下载、本地保存并建立检索索引，\n且仅在许可范围内使用这些文件。"
+        + ("我也有权接收完整压缩包。" if archive else ""),
+        variable=confirmed,
+    ).pack(anchor="w", pady=10)
+    proceed = ttk.Button(
+        foot, text="确认并继续", style="Go.TButton", command=accept, state="disabled"
+    )
+    proceed.pack(side="right")
+    confirmed.trace_add(
+        "write",
+        lambda *_: proceed.configure(state="normal" if confirmed.get() else "disabled"),
+    )
+    cancel = ttk.Button(foot, text="取消", command=dialog.destroy)
+    cancel.pack(side="right", padx=8)
+    scroll = ttk.Scrollbar(body)
+    scroll.pack(side="right", fill="y")
+    listing = tk.Text(
+        body,
+        wrap="word",
+        relief="flat",
+        padx=9,
+        pady=6,
+        bg=BG,
+        fg=INK,
+        yscrollcommand=scroll.set,
+    )
+    listing.pack(fill="both", expand=True)
+    scroll.configure(command=listing.yview)
+    for key, row in candidates:
+        source = urlsplit(row["url"])
+        host = source.hostname
+        if source.path.lower().endswith(".zip"):
+            host = f"{host}（整包 ZIP）"
+        listing.insert(
+            "end", f"#{key}    {row['title']}    {host}\n{row['rights']}\n\n"
+        )
+    listing.configure(state="disabled")
+    dialog.bind("<Escape>", lambda _: dialog.destroy())
+    dialog.deiconify()
+    dialog.grab_set()
+    cancel.focus_set()
+    win.wait_window(dialog)
+    return accepted
 
 
 def preflight(bundle, home, port, new):
@@ -146,7 +260,9 @@ class Wizard:
         self.win, self.bundle = win, bundle
         info = read(bundle / "release.json")
         self.public = info.get("distribution") == PUBLIC_BASE
+        self.acquisition = supports_official(info)
         self.data = library.catalog(bundle, info)
+        self.catalog_digest = info["catalog"]
         self.rows = {str(r["id"]): r for r in self.data["documents"]}
         self.queue = queue.Queue()
         self.busy = False
@@ -161,7 +277,9 @@ class Wizard:
         self.folder = tk.StringVar()
         self.reviews = tk.StringVar()
         self.permission = tk.StringVar()
-        self.online = tk.BooleanVar()
+        self.online = tk.BooleanVar(value=False)
+        self.only_selected = tk.BooleanVar(value=False)
+        self.only_failed = tk.BooleanVar(value=False)
         self.filter = tk.StringVar()
         self.scope = tk.StringVar(value="全部来源")
         self.missing = tk.BooleanVar()
@@ -181,10 +299,19 @@ class Wizard:
         win.minsize(920, 700)
         win.configure(bg=BG)
         win.option_add("*Font", (FONT, 10))
+        # On scaled desktops keep the action row in view, even at the minimum
+        # supported window size. Preserve the user's preferred font scaling.
+        self.compact = float(win.tk.call("tk", "scaling")) > 1.4
         st = ttk.Style(win)
         st.theme_use("clam")
         st.configure(".", font=(FONT, 10), foreground=INK, background=WHITE)
-        st.configure("TButton", padding=(13, 7), background="#e6eff3", borderwidth=0)
+        st.configure(
+            "TButton",
+            padding=(13, 3 if self.compact else 7),
+            width=0,
+            background="#e6eff3",
+            borderwidth=0,
+        )
         st.map("TButton", background=[("active", "#dbe9ee")])
         st.configure(
             "Go.TButton", background=TEAL, foreground=WHITE, font=(FONT, 10, "bold")
@@ -192,7 +319,7 @@ class Wizard:
         st.map(
             "Go.TButton", background=[("disabled", "#9bafbb"), ("active", "#00574f")]
         )
-        st.configure("TEntry", padding=6, fieldbackground=WHITE)
+        st.configure("TEntry", padding=3 if self.compact else 6, fieldbackground=WHITE)
         st.configure("TNotebook", background=BG, borderwidth=0)
         st.configure("TNotebook.Tab", padding=(20, 9), background=BG, foreground=MUTED)
         st.map(
@@ -209,7 +336,7 @@ class Wizard:
             background=[("selected", TEAL)],
             foreground=[("selected", WHITE)],
         )
-        head = tk.Frame(win, bg=INK, padx=26, pady=16)
+        head = tk.Frame(win, bg=INK, padx=26, pady=9 if self.compact else 16)
         head.pack(fill="x")
         tk.Label(
             head, text="职业健康知识库", font=(FONT, 18, "bold"), bg=INK, fg=WHITE
@@ -259,7 +386,7 @@ class Wizard:
 
     def row(self, page):
         box = ttk.Frame(page)
-        box.pack(fill="x", pady=5)
+        box.pack(fill="x", pady=2 if self.compact else 5)
         return box
 
     def text(self, page, message, strong=False):
@@ -270,7 +397,7 @@ class Wizard:
             foreground=INK if strong else MUTED,
             wraplength=805,
             justify="left",
-        ).pack(anchor="w", pady=(5, 5))
+        ).pack(anchor="w", pady=2 if self.compact else 5)
 
     def button(self, box, label, fn, primary=False):
         btn = ttk.Button(
@@ -304,7 +431,9 @@ class Wizard:
         self.text(p, "准备本机环境", True)
         self.text(
             p,
-            "先启动 Docker Desktop。首次安装需联网从官方获取软件依赖并在本机构建镜像，请预留至少 25 GB。实例目录请单独保存，升级时需另留备份空间。"
+            "先启动 Docker Desktop，首次安装须联网。预留至少 25 GB，实例目录单独保存。"
+            if self.acquisition
+            else "先启动 Docker Desktop。首次安装需联网从官方获取软件依赖并在本机构建镜像，请预留至少 25 GB。实例目录请单独保存，升级时需另留备份空间。"
             if self.public
             else "先启动 Docker Desktop。首次部署建议预留 25 GB，实例目录请单独保存。升级时需额外预留备份和新副本空间。",
         )
@@ -314,25 +443,33 @@ class Wizard:
         self.field(p, "再次输入", self.confirm, secret=True)
         self.text(
             p,
-            "首次设置 admin 密码至少 12 个字符。已有实例请直接启动，密码和端口沿用原配置。",
+            "管理员密码至少 12 个字符。已有实例请直接启动，沿用原密码和端口。",
         )
         self.text(p, "标准库来源", True)
         n = sum(r["mode"] == "online" for r in self.rows.values())
         b = sum(r["mode"] == "bundle" for r in self.rows.values())
         self.text(
             p,
-            f"基础版随包提供 {b} 份规章。标准和校订不自动下载。安装后可在下方选择有权使用的原件目录，在“升级与备份”中补入原件和私人校订。"
+            f"随包 {b} 份规章，默认不下载标准。{n} 份可按授权从官网获取。授权范围有限时，请先在“标准与缺件”中多选，再在本页勾选“仅所选”。"
+            if self.acquisition
+            else f"基础版随包提供 {b} 份规章。标准和校订不自动下载。安装后可在下方选择有权使用的原件目录，在“升级与备份”中补入原件和私人校订。"
             if self.public
             else f"随包 {b} 份，另可从官网核对 {n} 份。GB 39800.1 不自动下载。仅允许机构按许可范围自备正版原件。",
         )
         self.field(p, "自备原件（可选）", self.folder, "dir")
-        if not self.public:
+        if self.acquisition or not self.public:
             line = self.row(p)
             ttk.Checkbutton(
                 line,
-                text="从官方获取缺件，仅供本人有权使用的范围",
+                text="从官网获取缺件"
+                if self.acquisition
+                else "从官方获取缺件，仅供本人有权使用的范围",
                 variable=self.online,
             ).pack(side="left")
+            if self.acquisition:
+                ttk.Checkbutton(line, text="仅所选", variable=self.only_selected).pack(
+                    side="left", padx=8
+                )
             ttk.Label(line, text="   每次最多").pack(side="left")
             ttk.Combobox(
                 line,
@@ -341,7 +478,12 @@ class Wizard:
                 textvariable=self.batch,
                 state="readonly",
             ).pack(side="left", padx=6)
-            ttk.Label(line, text="份，按需分批建索引").pack(side="left")
+            ttk.Label(
+                line,
+                text="份，下载前须确认授权"
+                if self.acquisition
+                else "份，按需分批建索引",
+            ).pack(side="left")
         tools = self.row(p)
         self.button(tools, "检查环境", lambda: self.run("check"))
         self.install = self.button(tools, "开始安装", lambda: self.run("install"), True)
@@ -352,7 +494,9 @@ class Wizard:
         p = self.catalog
         bar = self.row(p)
         ttk.Label(bar, text="查找  ").pack(side="left")
-        ttk.Entry(bar, textvariable=self.filter, width=23).pack(side="left")
+        ttk.Entry(bar, textvariable=self.filter, width=17 if self.compact else 23).pack(
+            side="left"
+        )
         ttk.Combobox(
             bar,
             values=[
@@ -360,7 +504,7 @@ class Wizard:
                 *(
                     label
                     for mode, label in library.LABELS.items()
-                    if not self.public or mode != "online"
+                    if self.acquisition or not self.public or mode != "online"
                 ),
             ],
             width=11,
@@ -368,17 +512,37 @@ class Wizard:
             textvariable=self.scope,
         ).pack(side="left", padx=10)
         ttk.Checkbutton(bar, text="只看缺件", variable=self.missing).pack(side="left")
-        self.button(bar, "核对实例", lambda: self.run("verify"))
+        if self.acquisition:
+            ttk.Checkbutton(bar, text="只看失败", variable=self.only_failed).pack(
+                side="left", padx=6
+            )
+            self.button(bar, "核对完整度", lambda: self.run("verify"))
+            bar = self.row(p)
+        else:
+            self.button(bar, "核对实例", lambda: self.run("verify"))
         self.button(bar, "补入所选", lambda: self.run("selected"), True)
         self.button(bar, "按安装页设置补件", lambda: self.run("sync"))
+        if self.acquisition:
+            self.button(bar, "重试失败项", lambda: self.run("retry"))
+            ttk.Label(
+                bar,
+                text="仅重试上次官网失败项，沿用批量上限。",
+                foreground=MUTED,
+            ).pack(side="left")
         bottom = ttk.Frame(p)
         bottom.pack(side="bottom", fill="x")
         self.links = self.row(bottom)
         self.button(self.links, "查看官方依据", lambda: self.open_ref(False))
-        self.button(self.links, "查看分发依据", lambda: self.open_ref(True))
+        self.button(
+            self.links,
+            "查看许可依据" if self.acquisition else "查看分发依据",
+            lambda: self.open_ref(True),
+        )
         ttk.Label(
             self.links,
-            text="请在安装页选择自备原件目录。仅目录条目只提供核查线索。"
+            text="Ctrl 或 Shift 多选。联网需在安装页勾选，重试单独确认。"
+            if self.acquisition
+            else "请在安装页选择自备原件目录。仅目录条目只提供核查线索。"
             if self.public
             else "仅核对目录的项目不自动处理。下载方式和自备原件目录见安装页。",
             foreground=MUTED,
@@ -410,13 +574,16 @@ class Wizard:
         self.tree.pack(fill="both", expand=True)
         self.tree.bind("<<TreeviewSelect>>", self.describe)
         self.tree.tag_configure("ready", foreground=TEAL)
-        for v in (self.filter, self.scope, self.missing):
+        for v in (self.filter, self.scope, self.missing, self.only_failed):
             v.trace_add("write", lambda *_: self.render())
 
     def render(self):
         self.tree.delete(*self.tree.get_children())
         q = self.filter.get().strip().casefold()
+        failed = set(failed_keys(self.rows, self.stats)) if self.acquisition else set()
         for key, r in self.rows.items():
+            if self.only_failed.get() and key not in failed:
+                continue
             state = self.stats.get("status", {}).get(key, "尚未核对")
             mode = (
                 "官网异件"
@@ -448,8 +615,15 @@ class Wizard:
             self.detail.set("选中条目查看核验依据。按住 Ctrl 或 Shift 可多选。")
             return
         r = self.rows[keys[0]]
+        extra = ""
+        if self.acquisition:
+            if urlsplit(r.get("url") or "").path.lower().endswith(".zip"):
+                extra += "    官网 ZIP 须核实接收整包的权限。"
+            issue = self.stats.get("failure_details", {}).get(keys[0])
+            if issue:
+                extra += f"    获取失败（{issue}）"
         self.detail.set(
-            f"{r['number']}    {r['evidence']}    {r['rights']}\nSHA-256   {r['sha256']}"
+            f"{r['number']}    {r['evidence']}    {r['rights']}{extra}\nSHA-256   {r['sha256']}"
         )
 
     def open_ref(self, rights):
@@ -457,8 +631,27 @@ class Wizard:
         if keys:
             row = self.rows[keys[0]]
             refs = row["basis" if rights else "references"]
-            if refs and library.safe_url(refs[0]):
-                webbrowser.open(refs[0])
+            valid = [url for url in refs if library.safe_url(url)]
+            if valid:
+                if rights and self.acquisition and len(valid) > 1:
+                    menu = tk.Menu(self.win, tearoff=False)
+                    for n, url in enumerate(valid, 1):
+                        menu.add_command(
+                            label=f"依据 {n}    {urlsplit(url).hostname}    {urlsplit(url).path[-36:]}",
+                            command=lambda target=url: webbrowser.open(target),
+                        )
+                    menu.tk_popup(self.links.winfo_rootx(), self.links.winfo_rooty())
+                elif self.acquisition and urlsplit(valid[0]).path.lower().endswith(
+                    ".zip"
+                ):
+                    if messagebox.askokcancel(
+                        "官网压缩包",
+                        "浏览器可能直接接收整份官网 ZIP。请仅在已获准接收整包时继续。",
+                        default=messagebox.CANCEL,
+                    ):
+                        webbrowser.open(valid[0])
+                else:
+                    webbrowser.open(valid[0])
                 return
         messagebox.showinfo("标准目录", "请选择一份有公开依据的文件。")
 
@@ -507,8 +700,14 @@ class Wizard:
         except (OSError, ValueError, KeyError):
             self.stats = {}
         if self.stats:
+            failure_note = (
+                f" · 获取失败 {len(failed_keys(self.rows, self.stats))}"
+                if self.acquisition
+                else ""
+            )
             self.coverage.set(
                 f"可检索  {self.stats['searchable']} / {self.stats['total']} · 官网异件 {len(self.stats.get('variants', []))}     ·     已关联校订  {self.stats.get('bound_reviews', '待核')} / {self.stats['expected_reviews']}"
+                + failure_note
             )
         else:
             self.coverage.set(f"参考目录   {self.data['total']} 份   ·   实例待核对")
@@ -542,7 +741,14 @@ class Wizard:
         new = action in ("install", "restore") or (action == "check" and not installed)
         library.check(new or installed, "请先安装，或选择已有实例的目录")
         port = int(self.port.get()) if new else 18080
-        args = ["sync" if action == "selected" else action, "--home", str(home)]
+        args = [
+            "sync" if action in ("selected", "retry") else action,
+            "--home",
+            str(home),
+        ]
+        acquire = self.acquisition is True
+        retry = action == "retry"
+        library.check(not retry or acquire, "当前安装包不提供官网重试")
         pwd = None
         if new:
             args.extend(["--port", str(port)])
@@ -570,30 +776,70 @@ class Wizard:
                 args.extend(["--gb-license", self.permission.get()])
             if self.reviews.get():
                 args.extend(["--reviews", self.reviews.get()])
-            if action == "selected":
-                selected = self.tree.selection()
+        if action in ("install", "sync", "selected", "retry"):
+            selected = ()
+            if retry:
+                selected = failed_keys(self.rows, self.stats)
+                library.check(selected, "没有待重试的官网条目，请先核对完整度。")
+                # Pin the set shown in the consent dialog. Another process
+                # could have updated coverage.json before the CLI locks home.
+                args.extend(["--retry-failed", "--ids", *selected])
+            elif action == "selected" or (acquire and self.only_selected.get()):
+                selected = list(self.tree.selection())
                 library.check(selected, "请在目录选中需要的文件")
                 library.check(
                     any(self.rows[k]["mode"] != "catalog" for k in selected),
                     "所选项只核对元数据，不自动获取",
                 )
+                if action == "install":
+                    selected.extend(
+                        key
+                        for key, row in self.rows.items()
+                        if row["mode"] == "bundle" and key not in selected
+                    )
                 args.extend(["--ids", *selected])
-                if not self.public and any(
-                    self.rows[k]["mode"] == "online" for k in selected
-                ):
+            if acquire:
+                if retry or self.online.get():
+                    candidates = [
+                        (key, self.rows[key])
+                        for key in selected or self.rows
+                        if self.rows[key]["mode"] == "online"
+                    ]
+                    if candidates:
+                        limit = self.batch.get()
+                        library.check(
+                            limit in ("5", "10", "30", "全部"), "请选择有效的下载上限"
+                        )
+                        if not confirm_acquisition(self.win, candidates, limit, retry):
+                            return
+                        args.extend(
+                            [
+                                "--official",
+                                "--confirm-rights",
+                                "--confirmed-catalog",
+                                self.catalog_digest,
+                            ]
+                        )
+                        if limit != "全部":
+                            args.extend(["--limit", limit])
+            elif not self.public:
+                should_fetch = (
+                    any(self.rows[k]["mode"] == "online" for k in selected)
+                    if action == "selected"
+                    else self.online.get()
+                )
+                if should_fetch:
                     if not messagebox.askokcancel(
                         "从官网获取",
-                        "将联网核对原件、在本机建索引。第 487 项不参与自动下载。请确认其他文件的用途和授权范围。",
+                        "请确认已获准从相应官网自动下载、接收可能包含多项的完整 ZIP、本地保存并建立检索索引，且仅按许可用途使用。第 487 项不自动下载。软件不授予权利，商业报告和再分发须另核。",
                     ):
                         return
-                    args.append("--official")
-            elif not self.public and self.online.get():
-                args.append("--official")
-                if self.batch.get() != "全部":
-                    args.extend(["--limit", self.batch.get()])
+                    args.extend(["--official", "--confirm-rights"])
+                    if action != "selected" and self.batch.get() != "全部":
+                        args.extend(["--limit", self.batch.get()])
         if action in ("install", "restore", "start"):
             args.append("--open")
-        if action in ("upgrade", "sync", "selected", "backup", "stop"):
+        if action in ("upgrade", "sync", "selected", "retry", "backup", "stop"):
             if not messagebox.askokcancel(
                 "本机维护",
                 f"本次操作可能暂时停止服务。请确认没有正在编辑的任务。\n\n实例目录  {home}",

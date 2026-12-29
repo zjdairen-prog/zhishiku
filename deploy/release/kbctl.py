@@ -535,9 +535,113 @@ def library_state(instance, data, plan=None):
     return json.loads(output.split("OH_LIBRARY ")[-1])
 
 
+def retained_failures(instance, data):
+    """Keep unresolved file failures across verification and unrelated batches."""
+    if not instance:
+        return {}
+    path = instance.directory / "coverage.json"
+    if not path.is_file():
+        return {}
+    previous = read(path)
+    if previous.get("catalog") != data["version"]:
+        return {}
+    details = previous.get("failure_details") or {}
+    return {
+        r["sha256"]: details.get(str(r["id"]), "上次获取未完成")
+        for r in data["documents"]
+        if r["mode"] == "online"
+        and r["id"] in previous.get("failed_ids", [])
+        and previous.get("failed_fingerprints", {}).get(str(r["id"])) == r["sha256"]
+    }
+
+
+def requested_ids(args, data, previous):
+    ids = set(args.ids or [])
+    if args.retry_failed:
+        failures = retained_failures(previous, data)
+        ids = {
+            r["id"]
+            for r in data["documents"]
+            if r["sha256"] in failures and (not args.ids or r["id"] in ids)
+        }
+        need(ids, "当前目录没有可重试的失败项。请先核对实例，不会自动扩大范围。")
+    if args.action == "install" and ids:
+        ids.update(r["id"] for r in data["documents"] if r["mode"] == "bundle")
+    return ids
+
+
+def confirmed_scope(args, info):
+    accepted = getattr(args, "confirmed_catalog", None)
+    if accepted is not None:
+        need(
+            args.official
+            and library.is_sha(accepted)
+            and accepted == info.get("catalog"),
+            "授权确认后标准目录已变化，请重开安装向导并重新核实范围。",
+        )
+
+
+def queue_for_download(data, failures):
+    if not failures:
+        return data
+    # A site outage at the start of the list should not starve later batches.
+    return dict(
+        data,
+        documents=sorted(data["documents"], key=lambda row: row["sha256"] in failures),
+    )
+
+
+def check_request(args, bundle):
+    if args.retry_failed:
+        need(
+            args.action == "sync"
+            and args.official
+            and not (args.folder or args.reviews or args.gb_license),
+            "重试仅能用于上次失败的官网条目，不能与其他补件混用",
+        )
+    need(
+        not args.official or args.confirm_rights,
+        "请逐项核实官网自动下载、本地存储和索引权利。仅确认有权处理本次指定范围后才可使用 --official --confirm-rights。",
+    )
+    need(
+        args.official or not (args.confirm_rights or args.limit),
+        "请将授权确认和下载上限与 --official 一起使用",
+    )
+    if (
+        args.action not in ("install", "restore", "upgrade", "sync", "load")
+        or not (bundle / "release.json").is_file()
+    ):
+        return
+    info = read(bundle / "release.json")
+    confirmed_scope(args, info)
+    if info.get("distribution") != public_runtime.PUBLIC:
+        return
+    need(not (args.seed or (bundle / "seed").exists()), "公开版禁止导入自定义初始库")
+    data = library.catalog(bundle, info)
+    allow = info.get("acquisition") == data.get("acquisition") == library.ACQUISITION
+    need(allow or not args.official, "当前基础版不提供官网补件")
+    need(
+        all(
+            r["mode"] != "online" or (allow and library.reviewed(r))
+            for r in data["documents"]
+        ),
+        "官网条目与许可核对记录不一致",
+    )
+
+
 def record_status(instance, data, state, failures=None):
-    result = library.report(data, state, failures)
+    prior = retained_failures(instance, data)
+    result = library.report(data, state, {**prior, **(failures or {})})
+    result["failed_fingerprints"] = {
+        str(r["id"]): r["sha256"]
+        for r in data["documents"]
+        if r["id"] in result["failed_ids"]
+    }
     write(instance.directory / "coverage.json", result)
+    print(
+        f"官网范围可检索 {result['official_searchable']}/{result['official_total']}，待重试 {len(result['failed_ids'])}，已存待核 {len(result['review_ids'])}。",
+        flush=True,
+    )
     print(
         f"目标原件 {result['stored']}/{result['total']}，可检索 {result['searchable']}/{result['total']}，"
         f"其中参考原件 {result['exact']} 份，其他官网版本 {len(result['variants'])} 份。"
@@ -566,6 +670,7 @@ def library_plan(args, home, bundle, info, previous=None):
         )
         yield None
         return
+    confirmed_scope(args, info)
     data = library.catalog(bundle, info)
     if previous:
         info = preserve_redis(info, previous.cfg["release"]["images"]["REDIS"])
@@ -619,24 +724,30 @@ def library_plan(args, home, bundle, info, previous=None):
                 not stored_gb or license_sha in stored_gb,
                 "授权与存档原件不一致，原记录保留",
             )
+    prior = retained_failures(previous, data)
     prepared, failed = library.stage(
         bundle,
         home,
-        data,
+        queue_for_download(data, prior)
+        if args.official and not args.retry_failed
+        else data,
         args.folder,
         installed,
         online=args.official,
-        ids=set(args.ids or []),
+        ids=requested_ids(args, data, previous),
+        confirmed=args.confirm_rights,
         limit=args.limit,
         license_sha=license_sha,
         log=lambda s: print(s, flush=True),
     )
+    newly_failed = len(failed)
+    failed = {**prior, **failed}
     if license_sha:
         need(
             license_sha in prepared or (state and license_sha in state["stored"]),
             "找不到与审核记录对应的标准原件，请核实文件夹和编号",
         )
-    print(f"此次新增候选 {len(prepared)} 份，下载未通过 {len(failed)} 份。", flush=True)
+    print(f"此次新增候选 {len(prepared)} 份，下载未通过 {newly_failed} 份。", flush=True)
     if (
         args.action == "sync"
         and not prepared
@@ -801,7 +912,16 @@ def main(argv=None):
     )
     parser.add_argument("--ids", type=int, nargs="+", help="仅补指定目录序号")
     parser.add_argument("--limit", type=int, help="本次官网补件上限")
+    parser.add_argument(
+        "--confirm-rights",
+        action="store_true",
+        help="本人已逐项确认所选资料的官网自动获取、保存和索引使用权，按许可范围使用",
+    )
+    parser.add_argument(
+        "--retry-failed", action="store_true", help="仅重试同一版目录之前尚未成功的条目"
+    )
     parser.add_argument("--open", action="store_true")
+    parser.add_argument("--confirmed-catalog", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     home = args.home.resolve()
     bundle = args.bundle.resolve()
@@ -822,22 +942,7 @@ def main(argv=None):
         or a in ("install", "upgrade", "sync"),
         "当前操作不支持补件参数",
     )
-    if (
-        a in ("install", "restore", "upgrade", "sync", "load")
-        and (bundle / "release.json").is_file()
-        and read(bundle / "release.json").get("distribution") == public_runtime.PUBLIC
-    ):
-        need(
-            not (
-                args.official or args.limit or args.seed or (bundle / "seed").exists()
-            ),
-            "基础版只能使用随包规章和您有权使用的自备资料",
-        )
-        data = library.catalog(bundle, read(bundle / "release.json"))
-        need(
-            not any(r["mode"] == "online" for r in data["documents"]),
-            "基础版不能自动获取标准",
-        )
+    check_request(args, bundle)
     need(not args.seed or a == "install", "现有库不能导入初始化包")
     need(not args.backup or a == "restore", "私有备份只能用于独立还原")
     print("职业健康知识库  |  本机 Docker 部署", flush=True)

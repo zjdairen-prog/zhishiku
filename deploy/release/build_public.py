@@ -21,7 +21,7 @@ from build_media import sign_list, WEIGHTS
 ROOT = k.BASE.parents[1]
 PRIVATE_TABLES = Path("backend/src/occupational_health/services/retrieval")
 ORDER_ARCHIVE = "037d8378d0cfa54167aac21119494420d051e29fc718735ef08fc3ffa37b3a19"
-PUBLIC_VERSION = "2026.12.29.5"
+PUBLIC_VERSION = "2026.12.29.6"
 TOOLS = (
     "ops.py",
     "release_library.py",
@@ -55,24 +55,141 @@ BASE_IMAGES = {
 
 
 def public_catalog():
+    """Only previously audited files may be proposed for a consented download."""
     data = library.validate(k.read(k.BASE / "catalog.json"))
-    data["version"] = PUBLIC_VERSION
+    data.update(version=PUBLIC_VERSION, acquisition=library.ACQUISITION)
+    policy = k.read(k.BASE / "official_permissions.json")
+    ids = {str(r["id"]) for r in data["documents"] if r["mode"] == "online"}
+    k.need(
+        policy["format"] == 1 and ids == set(policy["entries"]) and len(ids) == 502,
+        "官网文件清单变化，必须逐项复核权利和来源",
+    )
     for r in data["documents"]:
-        if r["mode"] == "online":
+        if r["mode"] != "online":
+            continue
+        item = policy["entries"][str(r["id"])]
+        k.need(
+            item["binding"] == library.eligibility(r)
+            and item["source"] == library.urlsplit(r["url"]).hostname
+            and item["pages"] > 0
+            and item["condition"] in ("manual_review", "confirm_existing_rights"),
+            "官网文件与逐项核验记录不一致",
+        )
+        publisher, terms, reference, note = policy["sources"][item["source"]]
+        r["basis"] = list(
+            dict.fromkeys(
+                [
+                    terms,
+                    reference,
+                    *r["basis"],
+                    "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bzcxs/art/2025/art_382e63d487424d19b7ca80971c7ff13d.html",
+                    "https://www.samr.gov.cn/zw/zfxxgk/zc/xzgfxwj/art/2023/art_0f7397e86f194e65ad04fe3b2abb14c2.html",
+                ]
+            )
+        )
+        r["permission"] = dict(
+            item,
+            source_terms=terms,
+            publisher=publisher,
+            checked_on=policy["checked_on"],
+            redistribution=False,
+            professional_use="not_granted",
+            automatic_download="user_authority_required",
+            local_index="user_authority_required",
+        )
+        if (
+            item["condition"] != "confirm_existing_rights"
+            or not item["extractable"]
+            or item["limited_use_pages"]
+        ):
             r["mode"] = "manual"
-            for field in ("url", "transport", "bytes", "referrer"):
-                r.pop(field, None)
-            r["rights"] = "仅提供来源与指纹核对。原件由用户按合法使用范围自备。"
+            for key in ("url", "bytes", "transport", "referrer"):
+                r.pop(key, None)
+            r["rights"] = "使用范围受限，未开放自动获取，须另核授权后自备。"
+        else:
+            notice = ""
+            if item["copyright_pages"]:
+                notice = (
+                    "原件第"
+                    + "、".join(map(str, item["copyright_pages"]))
+                    + "页有版权提示。"
+                )
+            if item.get("reprint_restricted"):
+                notice += "原件标明不得翻印，须另核相应许可。"
+            if r["transport"] != r["sha256"]:
+                notice += "需接收官网完整压缩包，仅导入所选文件。"
+            r["rights"] = (
+                note
+                + notice
+                + "仅在已有自动下载、保存和索引权利时勾选。未授予报告使用或再分发权。"
+            )
+            k.need(library.reviewed(r), "官网文件未满足准入条件")
     k.need(
         [r["sha256"] for r in data["documents"] if r["mode"] == "bundle"]
         == [library.ORDER],
         "只可提供已核实的部令",
     )
-    k.need(
-        all("url" not in r and "transport" not in r for r in data["documents"]),
-        "出现自动获取入口",
-    )
     return library.validate(data)
+
+
+def write_rights(folder, data):
+    """Export conclusions and their provenance, never excerpts from standards."""
+    import csv
+
+    def safe(value):
+        s = str(value)
+        if s.lstrip().startswith(("=", "+", "-", "@")):
+            return "'" + s
+        return s
+
+    def lines():
+        yield [
+            "序号",
+            "资料名称",
+            "目录号",
+            "来源",
+            "登记附件",
+            "发布或使用依据",
+            "原件 SHA-256",
+            "PDF页数",
+            "版权提示页（筛查线索）",
+            "获取条件",
+            "本地入库及索引",
+            "专业报告使用",
+            "公开再分发",
+            "复核日期",
+            "说明",
+        ]
+        for row in data["documents"]:
+            p = row.get("permission")
+            if not p:
+                continue
+            yield [
+                row["id"],
+                row["title"],
+                row["number"],
+                p["publisher"],
+                row.get("url", row["references"][0]),
+                p["source_terms"],
+                row["sha256"],
+                p["pages"],
+                "、".join(map(str, p["copyright_pages"])) or "未检出明确标记，仍须核权",
+                "须先核实自动下载权限"
+                if row["mode"] == "online"
+                else "停止自动获取，须人工核权",
+                "须自行确认使用依据",
+                "未确认，单独核实",
+                "无随包再分发许可",
+                p["checked_on"],
+                row["rights"],
+            ]
+
+    with (folder / "OFFICIAL-ACCESS.csv").open(
+        "x", encoding="utf-8-sig", newline=""
+    ) as f:
+        writer = csv.writer(f)
+        for row in lines():
+            writer.writerow([safe(cell) for cell in row])
 
 
 def runtime_tree(dst):
@@ -161,6 +278,7 @@ def runtime_tree(dst):
         dict(
             format=1,
             distribution=public.PUBLIC,
+            acquisition=library.ACQUISITION,
             old_checksums=previous,
             variants=variants,
         ),
@@ -236,6 +354,7 @@ def build(work, bin_path, order, model, version):
     win = windows_licenses(folder)
     cat = public_catalog()
     k.write(folder / "catalog.json", cat)
+    write_rights(folder, cat)
     include_order(order, folder)
     archive = assets / "model.zip"
     if model.resolve() != archive.resolve():
@@ -260,6 +379,7 @@ def build(work, bin_path, order, model, version):
         platform="linux/amd64",
         schema="pg16-qd1.20",
         distribution=public.PUBLIC,
+        acquisition=library.ACQUISITION,
         stack=k.digest(folder / "stack.yaml"),
         images={role: r[1] for role, r in public.SERVERS.items()},
         model=metadata,
@@ -281,6 +401,7 @@ def build(work, bin_path, order, model, version):
             "Python-LICENSE.txt",
             "Windows-LICENSES.txt",
             "catalog.json",
+            "OFFICIAL-ACCESS.csv",
             "release.json",
             library.ORDER + ".zip",
         }

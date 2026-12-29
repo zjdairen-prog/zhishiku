@@ -113,6 +113,11 @@ services:
     command: ["python","-m","celery","-A","occupational_health.workers.celery_app","worker","--pool=solo","--concurrency=1","-Q","embedding"]
   tools:
     <<: *app
+    # A full table batch on CPU can exceed the ordinary HTTP timeout. This
+    # applies only to maintenance, not to interactive queries.
+    environment:
+      <<: *environment
+      OH_EMBEDDING_TIMEOUT_SECONDS: 300
     restart: "no"
     profiles: [maintenance]
 

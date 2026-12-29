@@ -11,7 +11,7 @@ import public_runtime as pr
 import release_library as library
 
 
-def test_public_inventory_has_one_order_no_online_acquisition(tmp_path, monkeypatch):
+def test_public_inventory_has_one_order_no_download_by_default(tmp_path, monkeypatch):
     data = bp.public_catalog()
 
     def fail(*args, **kw):
@@ -24,12 +24,13 @@ def test_public_inventory_has_one_order_no_online_acquisition(tmp_path, monkeypa
         "manual",
         "catalog",
         "licensed",
+        "online",
         "bundle",
     }
     assert [r["id"] for r in data["documents"] if r["mode"] == "bundle"] == [101]
-    have, errors = library.stage(
-        tmp_path, tmp_path, data, None, {library.ORDER}, online=True
-    )
+    with pytest.raises(ValueError, match="确认"):
+        library.stage(tmp_path, tmp_path, data, None, {library.ORDER}, online=True)
+    have, errors = library.stage(tmp_path, tmp_path, data, None, {library.ORDER})
     assert not have and not errors
     assert data["documents"][486]["mode"] == "licensed"
 
