@@ -19,6 +19,7 @@ from occupational_health.services.retrieval.table_updates import (
     checked_record,
     expected,
     manifest,
+    logical_digest,
     parse,
     release,
 )
@@ -59,8 +60,9 @@ def inspect(raw: bytes | None, root: Path, *, complete=False, verify_pdfs=False)
         if updated is not record:
             pending += 1
             doc["tables"][key] = updated
-        if updated["checksum"] in tracked:
-            matched.add(updated["checksum"])
+        signature = logical_digest(key, updated["checksum"])
+        if signature in tracked:
+            matched.add(signature)
         digest = parts[1]
         if verify_pdfs and digest not in checked:
             pdf = (root / "objects" / digest[:2] / (digest + ".pdf")).resolve()

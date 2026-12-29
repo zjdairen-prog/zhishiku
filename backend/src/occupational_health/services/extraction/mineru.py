@@ -90,10 +90,9 @@ def _estimate_progress(text: str) -> float:
 
 def _pdf_page_count(file_path: Path) -> int:
     try:
-        import fitz
+        from occupational_health.services.extraction.pdf_reader import page_count
 
-        with fitz.open(file_path) as document:
-            return document.page_count
+        return page_count(file_path)
     except Exception:
         return 0
 
@@ -295,17 +294,13 @@ class MineruAdapter:
             try:
                 cache_file.parent.mkdir(parents=True, exist_ok=True)
                 temporary = cache_file.with_suffix(".tmp")
-                temporary.write_text(
-                    json.dumps(data, ensure_ascii=False), encoding="utf-8"
-                )
+                temporary.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
                 os.replace(temporary, cache_file)
             except OSError as exc:
                 _LOGGER.warning("failed to cache mineru segment: %s", exc)
         return data
 
-    def _cache_file(
-        self, file_path: Path, page_range: tuple[int, int] | None
-    ) -> Path | None:
+    def _cache_file(self, file_path: Path, page_range: tuple[int, int] | None) -> Path | None:
         if not self.settings.mineru_segment_cache_enabled:
             return None
         # 对象存储的文件名本身就是内容 sha256；否则退回 size+mtime。
@@ -315,9 +310,7 @@ class MineruAdapter:
             digest = stem[:24]
         else:
             stat = file_path.stat()
-            digest = hashlib.sha256(
-                f"{stat.st_size}:{stat.st_mtime_ns}".encode()
-            ).hexdigest()[:24]
+            digest = hashlib.sha256(f"{stat.st_size}:{stat.st_mtime_ns}".encode()).hexdigest()[:24]
         if self.mineru.remote:
             origin = self.mineru.remote_url or self.mineru.mode
             digest += "-" + hashlib.sha256(origin.encode()).hexdigest()[:12]
@@ -329,7 +322,6 @@ class MineruAdapter:
             / digest
             / f"{self.mineru.tier}-{label}.json"
         )
-
 
     def _convert(self, data: dict, namespace: str) -> dict[int, ParsedPage]:
         mode = (data.get("extensions") or {}).get("mineru", {}).get("parse_mode")
@@ -371,9 +363,7 @@ class MineruAdapter:
             flush_prose()
 
             result[page_number] = ParsedPage(
-                text="\n\n".join(
-                    segment.text for segment in segments if segment.text.strip()
-                ),
+                text="\n\n".join(segment.text for segment in segments if segment.text.strip()),
                 segments=segments,
                 used_ocr=used_ocr,
             )
@@ -475,6 +465,7 @@ def _same_table(first: TableSegment, second: TableSegment) -> bool:
     first_caption = (first.section_title or "").strip()
     second_caption = (second.section_title or "").strip()
     if first_caption and second_caption:
+
         def number(title):
             found = re.match(r"(?:附?表|Table)\s*([A-Za-z]?\s*\d+(?:\.\d+)*)", title, re.I)
             return found[1].strip() if found else ""
@@ -515,9 +506,7 @@ def _merge_cross_page_tables(pages: dict[int, ParsedPage]) -> None:
             previous = page_number
             continue
 
-        merged = merge_rows(
-            parse_html_table(last.html or ""), parse_html_table(first.html or "")
-        )
+        merged = merge_rows(parse_html_table(last.html or ""), parse_html_table(first.html or ""))
         if not merged:
             previous = page_number
             continue

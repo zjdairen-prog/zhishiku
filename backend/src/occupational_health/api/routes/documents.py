@@ -115,7 +115,7 @@ def upload_document(
         try:
             temporary.unlink(missing_ok=True)
         except OSError:
-            # 临时文件清理失败不影响上传结果（PyMuPDF 在 Windows 上可能延迟释放句柄）。
+            # 临时文件清理失败不影响上传结果（Windows 可能延迟释放文件句柄）。
             pass
 
 

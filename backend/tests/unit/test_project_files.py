@@ -4,7 +4,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
-import pymupdf
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+from reportlab.pdfgen.canvas import Canvas
 import pytest
 from docx import Document
 
@@ -151,18 +153,20 @@ def test_xlsx_preserves_sheet_row_shared_text_and_percentage_avoids_formula(fold
 
 def test_native_pdf_keeps_table_rows_once_and_warns_blank_pages(folder):
     path = folder / "检测报告.pdf"
-    with pymupdf.open() as pdf:
-        page = pdf.new_page()
-        page.insert_text((55, 40), "清洗工位调查记录", fontname="china-s")
-        for x in [50, 160, 270]:
-            page.draw_line((x, 70), (x, 130))
-        for y in [70, 100, 130]:
-            page.draw_line((50, y), (270, y))
-        for i, row in enumerate([["岗位", "危害因素"], ["清洗工", "甲苯"]]):
-            for j, text in enumerate(row):
-                page.insert_text((55 + 110 * j, 90 + 30 * i), text, fontname="china-s")
-        pdf.new_page()
-        pdf.save(path)
+    pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
+    pdf = Canvas(str(path), pagesize=(595, 842))
+    pdf.setFont("STSong-Light", 11)
+    pdf.drawString(55, 802, "清洗工位调查记录")
+    for x in [50, 160, 270]:
+        pdf.line(x, 712, x, 772)
+    for y in [70, 100, 130]:
+        pdf.line(50, 842 - y, 270, 842 - y)
+    for i, row in enumerate([["岗位", "危害因素"], ["清洗工", "甲苯"]]):
+        for j, text in enumerate(row):
+            pdf.drawString(55 + 110 * j, 752 - 30 * i, text)
+    pdf.showPage()
+    pdf.showPage()
+    pdf.save()
     data = read_project_file(path, kind="measurement")
     assert len(data["segments"]) == 2
     assert data["segments"][0]["text"] == "清洗工位调查记录"

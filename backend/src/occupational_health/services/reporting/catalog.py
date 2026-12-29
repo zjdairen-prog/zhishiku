@@ -90,6 +90,9 @@ def _identifier(value: str) -> tuple[str, str]:
         maxsplit=1,
     )[0]
     heading = " ".join(heading.split())
+    # OCR can render one edition separator as multiple dashes. Do not
+    # correct digits, resolve ambiguous editions, or infer missing dates.
+    heading = re.sub(r"(?<=\d)(?:-{2,3}|一)(?=(?:19|20)\d{2}(?!\d))", "-", heading)
     heading = re.sub(r"(?<=[a-zA-Z])[-+_](?=\d)", " ", heading)
     ids = {standard_parts(match[0]) for match in STANDARD.finditer(heading)}
     return next(iter(ids)) if len(ids) == 1 else ("", "")
@@ -146,8 +149,14 @@ def _relations(metadata: dict, basis: date | None) -> list[str]:
 
 
 def assess_version(metadata: dict, as_of: str = "") -> dict:
-    """Evaluate one candidate against an explicit date. No clock, network or writes."""
+    """Evaluate one candidate against an explicit date. Apply current access rights independently of the project date."""
+    from occupational_health.services.standard_access import UNKNOWN, allowed
+
     result = _check_file(metadata, as_of)
+    if not allowed(metadata.get("file_sha256"), result.get("standard_no"), metadata.get("title")):
+        result["status"] = "excluded"
+        result["reasons"].append(UNKNOWN)
+        result["permission_required"] = True
     check_cutover(result, as_of)
     held = _HELD_FILES.get(metadata.get("file_sha256"))
     if held:
@@ -215,6 +224,17 @@ def _check_file(metadata: dict, as_of: str) -> dict:
         )
     ):
         reasons.append("同题名或版次的原件摘要与核实记录不同，请重新核对原件")
+    # A recognizer can join 2.2 and the year on this scanned cover. Preserve
+    # the stored OCR. Apply the inspected separator only on this exact PDF,
+    # with both independently checked dates and the printed replacement line.
+    if (
+        digest == "83d7899361586aeb1c7a0af1c9b3ad4da690caaca8178534eb5603d128701da9"
+        and not metadata.get("original_issue")
+        and re.search(r"(?m)^GBZ[ ]*2\.22007[ ]*\n代替[ ]*GBZ[ ]*2[-—]2002", cover)
+        and _cover_dates(cover, "发布") == {date(2007, 4, 12)}
+        and _cover_dates(cover, "实施|施行|生效") == {date(2007, 11, 1)}
+    ):
+        cover = re.sub(r"(?m)^GBZ[ ]*2\.22007(?=[ ]*\n代替)", "GBZ 2.2-2007", cover, count=1)
     printed, printed_year = _identifier(cover[:600])
     # A manually read PDF cover is bound to a single byte-identical version.
     # A renamed, replaced or reprocessed file with conflicting data must not inherit it.

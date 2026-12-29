@@ -210,6 +210,14 @@ class ChunkReviewService:
             job = self._job(db, job_id)
             document = db.get(Document, job.document_id)
             version = db.get(DocumentVersion, job.version_id) if job.version_id else None
+            from occupational_health.services.standard_access import allowed, UNKNOWN
+
+            if document and not allowed(
+                getattr(version, "content_sha256", None),
+                getattr(document, "standard_no", None),
+                getattr(document, "title", None),
+            ):
+                raise ApiError(403, "LICENSE_REQUIRED", UNKNOWN)
             stored = db.get(StoredFile, version.file_id) if version else None
             rows = _job_chunks(db, job)
             return {
@@ -280,6 +288,12 @@ class ChunkReviewService:
                 or chunk.pipeline_revision != document.active_pipeline_revision
             ):
                 raise ApiError(404, "NOT_FOUND", "原片段已失效，请重新检索当前版本")
+            from occupational_health.services.standard_access import allowed, UNKNOWN
+
+            if not allowed(
+                getattr(version, "content_sha256", None), document.standard_no, document.title
+            ):
+                raise ApiError(404, "LICENSE_REQUIRED", UNKNOWN)
             data["document_id"] = str(chunk.document_id)
             data["document_name"] = document.title
             data["document_role"] = document.document_role.value

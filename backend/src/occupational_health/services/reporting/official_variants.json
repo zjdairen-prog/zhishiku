@@ -1,0 +1,40 @@
+{
+  "0395a78ffcf62e8e55bbd1cd84ba006f9a13e1ad8c1f82a9412eebb975a25d56": {
+    "no": "GBZ 331-2024",
+    "catalog_no": "GBZ 331-2024",
+    "title": "GBZ 331-2024 职业卫生技术服务工作规范",
+    "role": "main",
+    "issued": "2024-05-09",
+    "effective": "2025-05-01",
+    "printed": "GBZ 331-2024",
+    "status": "verified",
+    "page": 1,
+    "note": "国家卫生健康委原始附件。第 4、14 页引用编号与本地排印件存在差异，该两页不自动用于评价。其他页按适用条件核验。",
+    "urls": [
+      "https://www.nhc.gov.cn/fzs/c100048/202407/aec21120b15e462180c1bdf51fc1cc3c/files/1743410694778_27012.pdf",
+      "https://wsbz.nhc.gov.cn/wsbzw/article/7/2024/5/409002818fc35ab6018fc360fc800003.html"
+    ],
+    "to": "",
+    "scope": "职业卫生技术服务工作要求。依据实际服务事项、项目类别和基准日核对适用章节。不得据此自动判定存在冲突的工程标准引文。",
+    "from": "2025-05-01"
+  },
+  "026f53b7fc8bcf26641e80cbcccc517d4fb8d993ca65d6269c985ed058a18067": {
+    "no": "GB 39800.1-2020",
+    "catalog_no": "GB 39800.1-2020",
+    "title": "GB 39800.1-2020 个体防护装备配备规范 第1部分 总则",
+    "role": "main",
+    "issued": "2020-12-24",
+    "effective": "2022-01-01",
+    "printed": "GB 39800.1-2020",
+    "status": "verified",
+    "page": 1,
+    "note": "仅核实标准编号、实施日期和两份文件的身份。公开附件带个人学习研究使用提示，未查到机构全文入库和报告用途许可。",
+    "urls": [
+      "https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=B8071B9B0A429EB6067597A7C98629C9",
+      "https://std.samr.gov.cn/gb/search/gbDetailedCNF?id=B7A9FA1FFC346818E05397BE0A0AB4AC"
+    ],
+    "to": "",
+    "scope": "用人单位个体防护装备配备的一般要求。配备结论还应按工种、危害、作业条件、使用维护与适用行业分册核查。",
+    "from": "2022-01-01"
+  }
+}

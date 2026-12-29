@@ -107,7 +107,10 @@ def correction(record: dict, *, root: Path | None = None) -> tuple[dict | None, 
     """Only a matching local original can authorize the replacement of OCR values."""
     sha = record.get("file_sha256")
     try:
-        expected = _expected().get(str(record.get("table_id")))
+        from occupational_health.services.retrieval.table_updates import binding_digest
+
+        tid = str(record.get("table_id"))
+        expected = binding_digest(tid, sha) or _expected().get(tid)
         missing = "已校对的表格与本地记录不匹配，须重新核实原件" if expected else ""
         if not sha or not record.get("table_html") or not record.get("page_start"):
             return None, missing
@@ -116,6 +119,25 @@ def correction(record: dict, *, root: Path | None = None) -> tuple[dict | None, 
         if not index.is_file():
             return None, missing
         patch = _entry(index, table_key(record), expected)
+        if patch is None and expected:
+            # A new parser may use a different HTML serialization. Only accept
+            # the exact canonical rendition of an independently registered review.
+            from occupational_health.services.retrieval.local_reviews import binding_for
+            from occupational_health.services.extraction.table_html import rows_to_html
+
+            locator = binding_for(tid, sha)
+            if (
+                locator
+                and locator["key"].startswith(sha + ":")
+                and locator["pages"] == [record["page_start"], record.get("page_end")]
+            ):
+                candidate = _entry(index, locator["key"], expected)
+                if (
+                    candidate
+                    and not candidate.get("non_table")
+                    and (rows_to_html(candidate["rows"]) == record["table_html"])
+                ):
+                    patch = candidate
         if patch is None or (patch.get("non_table") and not expected):
             return None, missing
         if not re.fullmatch("[a-f0-9]{64}", sha):

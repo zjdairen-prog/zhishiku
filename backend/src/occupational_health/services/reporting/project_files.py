@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-import pymupdf
+from occupational_health.services.extraction.pdf_reader import layout, render_png
 
 _KINDS = {"auto", "feasibility", "design", "measurement", "sds", "equipment", "survey"}
 _MIB = 1024 * 1024
@@ -381,24 +381,27 @@ def _scan(page, engine):
         except ImportError as exc:
             raise ValueError("扫描页需要本机 RapidOCR，请安装项目的 pipeline 依赖") from exc
         engine = RapidOCR()
-    scale = min(2.5, 2250 / max(1, page.rect.width, page.rect.height))
-    bitmap = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False)
-    hits, _ = engine(bitmap.tobytes("png"))
+    image = render_png(page.pdf.stream.getvalue(), page.page_number, scale=2.5, max_side=2250)
+    hits, _ = engine(image)
     return engine, "\n".join(str(hit[1]) for hit in hits or [] if hit[1])
 
 
 def _pdf(out: _Records, raw: bytes, *, ocr: bool = False):
     if not raw.startswith(b"%PDF-"):
         raise ValueError("PDF 文件标识无效")
-    with pymupdf.open(stream=raw, filetype="pdf") as pdf:
-        if pdf.needs_pass or not pdf.is_pdf or len(pdf) > 500:
+    with layout(raw) as doc:
+        pdf = doc.pages
+        if not pdf or len(pdf) > 500:
             raise ValueError("PDF 已加密、格式异常或超过 500 页，请核实原件")
         engine = None
         for n, page in enumerate(pdf, 1):
             where = f"第{n}页"
-            blocks = page.get_text("blocks", sort=True)
+            blocks = [
+                (b["x0"], b["top"], b["x1"], b["bottom"], b["text"], 0, 0)
+                for b in page.extract_text_lines(return_chars=False)
+            ]
             if not any(b[6] == 0 and b[4].strip() for b in blocks):
-                if ocr and page.get_images():
+                if ocr and page.images:
                     engine, content = _scan(page, engine)
                     if content:
                         out.warn("含 OCR 文字，仅供定位。需回查扫描原图、列位、单位和原文。")
@@ -406,10 +409,10 @@ def _pdf(out: _Records, raw: bytes, *, ocr: bool = False):
                         continue
                 out.warn(f"{where}为空白或扫描件，未读取文字，请核对原件或先做 OCR")
                 continue
-            if page.get_images():
+            if page.images:
                 out.warn("PDF 含图像或扫描层，需回查原图及文字识别质量")
             try:
-                tables = page.find_tables().tables
+                tables = page.find_tables()
             except (ValueError, RuntimeError, IndexError, TypeError):
                 out.warn(f"{where}表格识别异常，未自动读取，请核实原件")
                 continue
@@ -417,7 +420,7 @@ def _pdf(out: _Records, raw: bytes, *, ocr: bool = False):
             start = len(out.segments)
             positions = {}
             for j, table in enumerate(tables, 1):
-                rects.append(pymupdf.Rect(table.bbox))
+                rects.append(table.bbox)
                 name = f"{where}表{j}"
                 rows = table.extract()
                 if any(v is None for row in rows for v in row):
@@ -430,15 +433,21 @@ def _pdf(out: _Records, raw: bytes, *, ocr: bool = False):
             for j, block in enumerate(blocks, 1):
                 if block[6] != 0 or not block[4].strip():
                     continue
-                rect = pymupdf.Rect(block[:4])
-                if any(rect.intersects(t) for t in rects):
-                    if not any(rect in t for t in rects):
+                left, top, right, bottom = block[:4]
+                if any(
+                    left < x2 and right > x1 and top < y2 and bottom > y1
+                    for x1, y1, x2, y2 in rects
+                ):
+                    if not any(
+                        x1 <= left and x2 >= right and y1 <= top and y2 >= bottom
+                        for x1, y1, x2, y2 in rects
+                    ):
                         out.warn(f"{where}有文字与表格边界重叠，请对照原件核实")
                     continue
                 if not tables and re.search(r"\S {4,}\S|\t|\||(?:[^ \n]{1,8}\n){3,}", block[4]):
                     out.warn(f"{where}疑有无框表格，未按列关联，请核实原件")
                 loc = f"{where}文本块{j}"
-                positions[loc] = (rect.y0, rect.x0)
+                positions[loc] = (top, left)
                 out.add(loc, block[4])
             out.segments[start:] = sorted(
                 out.segments[start:], key=lambda item: positions[item["locator"]]
@@ -466,6 +475,12 @@ def read_project_file(
         raw = file.read(32 * _MIB + 1)
     if len(raw) > 32 * _MIB:
         raise ValueError("单个文件超过 32 MiB，请按章节拆分")
+    if ext == ".pdf":
+        from hashlib import sha256
+        from occupational_health.services.standard_access import allowed, UNKNOWN
+
+        if not allowed(sha256(raw).hexdigest(), title=path.name):
+            raise ValueError(UNKNOWN)
     out = _Records()
     try:
         if ext in {".docx", ".xlsx"}:

@@ -81,7 +81,7 @@ class Settings(BaseSettings):
     auto_tagging_min_confidence: float = Field(default=0.6, ge=0.0, le=1.0)
     # 表格整表一个 chunk；超大表只在送入嵌入服务时按行截断，落库文本保持完整。
     table_embedding_max_tokens: int = Field(default=8000, ge=256, le=32000)
-    # PDF 优先使用独立 venv 中的 MinerU 4.x 解析；失败时回退 PyMuPDF + OCR 链路。
+    # PDF 优先使用独立 venv 中的 MinerU 4.x 解析；失败时回退 PDFium + OCR 链路。
     mineru_enabled: bool = True
     mineru_tier: str = "basic"  # flash / basic / standard / advanced
     mineru_kit_path: Path = Path(".mineru/Scripts/mineru-kit.exe")

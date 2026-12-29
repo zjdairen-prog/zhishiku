@@ -14,9 +14,7 @@ def _visibility_maps(db, chunks: list[Chunk]) -> tuple[dict, dict]:
     documents = {
         document.id: document
         for document in db.scalars(
-            select(Document).where(
-                Document.id.in_({chunk.document_id for chunk in chunks})
-            )
+            select(Document).where(Document.id.in_({chunk.document_id for chunk in chunks}))
         )
     }
     versions = {
@@ -40,11 +38,7 @@ def _is_visible(chunk: Chunk, documents: dict, versions: dict) -> bool:
     document = documents.get(chunk.document_id)
     if not document or document.status != DocumentStatus.SEARCHABLE:
         return False
-    current = (
-        versions.get(document.current_version_id)
-        if document.current_version_id
-        else None
-    )
+    current = versions.get(document.current_version_id) if document.current_version_id else None
     return bool(
         current
         and current.status == VersionStatus.CURRENT
@@ -58,11 +52,7 @@ def visible_chunks(chunk_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict]:
         return {}
     with SessionLocal() as db:
         chunks = list(
-            db.scalars(
-                select(Chunk).where(
-                    Chunk.id.in_(chunk_ids), Chunk.index_visible.is_(True)
-                )
-            )
+            db.scalars(select(Chunk).where(Chunk.id.in_(chunk_ids), Chunk.index_visible.is_(True)))
         )
         if not chunks:
             return {}
@@ -73,6 +63,14 @@ def visible_chunks(chunk_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict]:
                 continue
             document = documents.get(chunk.document_id)
             current = versions.get(document.current_version_id)
+            from occupational_health.services.standard_access import allowed
+
+            if not allowed(
+                getattr(current, "content_sha256", None),
+                getattr(document, "standard_no", None),
+                getattr(document, "title", None),
+            ):
+                continue
             visible[chunk.id] = {
                 "text": chunk.masked_text,
                 "raw_text": chunk.raw_text,

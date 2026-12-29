@@ -208,3 +208,16 @@ def test_signing_duties_and_signoff_both_beat_an_empty_signature_box():
         assert intent.passage_weight(clause, "text") > intent.passage_weight(form, "text")
     template = EvidenceIntent("检测报告签字页模板")
     assert template.passage_weight(duty, "text") == template.passage_weight(form, "text")
+
+
+def test_equivalent_passage_uses_official_attachment_in_both_orders(monkeypatch):
+    from occupational_health.services.retrieval import aggregation
+
+    monkeypatch.setattr(aggregation, "_OFFICIAL_COPIES", {"official"})
+    local = (1, hit("local", "检查 周期", "GBZ 188—2025"), {"block_type": "text"}, {})
+    source = (0.9, hit("source", "检查周期", "GBZ 188—2025"),
+              {"block_type": "text", "file_sha256": "official"}, {})
+    assert distinct_passages([local, source]) == [source]
+    assert distinct_passages([source, local]) == [source]
+    source[1]["page_start"] += 1
+    assert distinct_passages([local, source]) == [local, source]

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable
 from itertools import zip_longest
+from pathlib import Path
 
 from occupational_health.services.retrieval.engineering import engineering_task
 from occupational_health.services.retrieval.methods import analyte
@@ -21,6 +23,13 @@ from occupational_health.services.retrieval.terms import (
     standard_matches,
     standard_number,
     standard_parts,
+)
+
+
+# Pin provenance only among otherwise indistinguishable, same-page copies.
+# File hashes were checked against the listed official attachments.
+_OFFICIAL_COPIES = frozenset(
+    json.loads(Path(__file__).with_name("official_copies.json").read_bytes())
 )
 
 
@@ -44,7 +53,7 @@ def _edition(item: dict) -> tuple:
 
 def distinct_passages(ranked: list[tuple]) -> list[tuple]:
     """Preserve separate revisions, corrections, short equations and table windows."""
-    seen = set()
+    seen = {}
     bodies = set()
     preferred, repeated = [], []
     for entry in ranked:
@@ -55,11 +64,19 @@ def distinct_passages(ranked: list[tuple]) -> list[tuple]:
         text = re.sub(r"\s+", "", item["text"])
         key = (_edition(item), text, item["page_start"], item["page_end"])
         if key in seen:
+            group, index = seen[key]
+            if (
+                record.get("file_sha256") in _OFFICIAL_COPIES
+                and group[index][2].get("file_sha256") not in _OFFICIAL_COPIES
+                and item["document_id"] != group[index][1]["document_id"]
+            ):
+                group[index] = entry
             continue
-        seen.add(key)
         # Identical prose in different standards still has distinct provenance.
         # Defer the other sources rather than discarding a valid citation.
-        (repeated if len(text) >= 30 and text in bodies else preferred).append(entry)
+        group = repeated if len(text) >= 30 and text in bodies else preferred
+        seen[key] = (group, len(group))
+        group.append(entry)
         bodies.add(text)
     return [*preferred, *repeated]
 

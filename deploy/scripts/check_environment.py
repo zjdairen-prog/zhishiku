@@ -16,7 +16,7 @@ def main() -> int:
     failures: list[str] = []
     if sys.version_info < (3, 11) or sys.version_info >= (3, 14):
         failures.append("Python must be >=3.11 and <3.14")
-    for module in ("fastapi", "sqlalchemy", "celery", "qdrant_client", "fitz"):
+    for module in ("fastapi", "sqlalchemy", "celery", "qdrant_client", "pypdfium2", "pdfplumber"):
         if importlib.util.find_spec(module) is None:
             failures.append(f"missing Python module: {module}")
     if not shutil.which("node"):

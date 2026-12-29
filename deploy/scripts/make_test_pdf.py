@@ -3,9 +3,10 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-import fitz
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+from reportlab.pdfgen.canvas import Canvas
 
-FONT = r"C:\Windows\Fonts\msyh.ttc"
 OUTPUT = Path("var/testdata/sample.pdf")
 
 PAGES = [
@@ -26,17 +27,14 @@ PAGES = [
 
 def main() -> int:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    document = fitz.open()
+    pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
+    document=Canvas(str(OUTPUT),pagesize=(595,842))
     for text in PAGES:
-        page = document.new_page()
-        if Path(FONT).is_file():
-            page.insert_font(fontname="msyh", fontfile=FONT)
-            font = "msyh"
-        else:
-            font = "helv"
-        page.insert_textbox(fitz.Rect(60, 60, 540, 760), text, fontsize=14, fontname=font)
-    document.save(OUTPUT)
-    document.close()
+        document.setFont("STSong-Light",12)
+        for n,line in enumerate(text.splitlines()):
+            document.drawString(45,782-20*n,line)
+        document.showPage()
+    document.save()
     print(f"wrote {OUTPUT} ({OUTPUT.stat().st_size} bytes)")
     return 0
 

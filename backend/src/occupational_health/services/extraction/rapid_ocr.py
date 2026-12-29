@@ -7,12 +7,11 @@ produces plain text when MinerU is unavailable or the file is not a PDF.
 from __future__ import annotations
 
 import logging
-import os
 import tempfile
 from pathlib import Path
 from typing import Any
 
-import fitz  # PyMuPDF
+from occupational_health.services.extraction.pdf_reader import render_png
 
 from occupational_health.core.errors import ApiError
 
@@ -22,6 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 class RapidOcrAdapter:
     def __init__(self, render_dpi: int = 200) -> None:
         self.render_dpi = render_dpi
+        self.clockwise_pages: set[int] = set()
         self._engine: Any | None = None
 
     def recognize(self, path: Path, page_number: int) -> dict:
@@ -77,23 +77,15 @@ class RapidOcrAdapter:
                 if not result:
                     output.append(None)
                     continue
-                texts = [
-                    str(item[1]) for item in result if len(item) > 1 and item[1]
-                ]
+                texts = [str(item[1]) for item in result if len(item) > 1 and item[1]]
                 scores = [
-                    float(item[2])
-                    for item in result
-                    if len(item) > 2 and item[2] is not None
+                    float(item[2]) for item in result if len(item) > 2 and item[2] is not None
                 ]
                 output.append(
                     {
                         "text": "\n".join(texts),
-                        "confidence": (
-                            round(sum(scores) / len(scores), 3) if scores else None
-                        ),
-                        "blocks": [
-                            {"label": "text", "content": text} for text in texts
-                        ],
+                        "confidence": (round(sum(scores) / len(scores), 3) if scores else None),
+                        "blocks": [{"label": "text", "content": text} for text in texts],
                     }
                 )
             except Exception as exc:
@@ -103,16 +95,19 @@ class RapidOcrAdapter:
 
     def _render_page(self, path: Path, page_number: int) -> Path:
         try:
-            document = fitz.open(path)
-        except Exception as exc:
-            raise ApiError(400, "PDF_INVALID", "文档无法打开，可能已损坏") from exc
-        try:
-            if page_number < 1 or page_number > document.page_count:
-                raise ApiError(400, "PDF_INVALID", f"页码 {page_number} 超出范围")
-            pixmap = document[page_number - 1].get_pixmap(dpi=self.render_dpi)
-            handle, tmp = tempfile.mkstemp(suffix=".png")
-            os.close(handle)
-            pixmap.save(tmp)
-            return Path(tmp)
-        finally:
-            document.close()
+            png = render_png(
+                path,
+                page_number,
+                scale=self.render_dpi / 72,
+                turn=page_number in self.clockwise_pages,
+            )
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise ApiError(400, "PDF_INVALID", "PDF 文件或页码无效") from exc
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as temp:
+            try:
+                temp.write(png)
+            except BaseException:
+                temp.close()
+                Path(temp.name).unlink(missing_ok=True)
+                raise
+            return Path(temp.name)

@@ -37,6 +37,63 @@ ETHANOL_NOTE = (
     "乙醇（Ethanol，CAS 64-17-5）在所核 GBZ 2.1—2019 表1及基准日已生效的修改单中未列独立空气限值。"
     "不得套用乙醇胺、甲醇、境外参考值，也不能据此判定无危害或达标。"
 )
+REPORT_DOCUMENT = "0395a78ffcf62e8e55bbd1cd84ba006f9a13e1ad8c1f82a9412eebb975a25d56"
+DIRECT_SECTIONS = {
+    "report_conclusion": Section(
+        "GBZ 331-2024",
+        REPORT_DOCUMENT,
+        16,
+        "6.2.9.2.5",
+        ("评价结论", "分项结论", "综合评价", "分级结论"),
+        "仅用于现状评价。逐项核对现场证据和分级条件，不能由报告格式推出符合性。",
+    ),
+    "report_recommendations": Section(
+        "GBZ 331-2024",
+        REPORT_DOCUMENT,
+        16,
+        "6.2.9.2.6",
+        ("补充措施和建议", "分项结论", "优先控制原则"),
+        "现状评价应逐项对应问题和建议，另查具体工程与岗位标准。",
+    ),
+    "ppe": Section(
+        "GB 39800.1-2020",
+        "026f53b7fc8bcf26641e80cbcccc517d4fb8d993ca65d6269c985ed058a18067",
+        5,
+        "3.6",
+        ("结合所在行业", "个体防护装备配备", "管理"),
+        "先核行业分册、岗位风险和配备记录。此处不支持直接判断具体装备合格。",
+    ),
+    "spray_ventilation": Section(
+        "WS/T 758-2016",
+        "1c248d7f2fcc7002275a8e8dad07db10e7221643142e2d2cd7767f01bece7f26",
+        7,
+        "7.1",
+        ("手动喷漆房", "通风设施", "净化装置", "排放"),
+        "限符合该规程适用范围的家具制造业手动喷漆房。装置设置和实际控制效果须分开核实。",
+    ),
+}
+
+
+def direct_section(item, stage):
+    key = item["id"]
+    if key in ("report_conclusion", "report_recommendations") and stage != "现状评价":
+        return None
+    spec = DIRECT_SECTIONS.get(key)
+    if spec and any(
+        n in (spec.number, spec.number.rsplit("-", 1)[0]) for n in item.get("standards", ())
+    ):
+        return spec
+    return None
+
+
+REUSE = Section(
+    "GBZ/T 196-2025",
+    "83052c41080a3b30cd5daf2ef138315c0d1fcb91c83ffb036b55b1682edb29b6",
+    5,
+    "6.1",
+    ("评价范围", "可行性研究报告", "建设项目利旧", "职业卫生管理情况"),
+    "先确认改扩建、技术改造或技术引进项目边界，再核对利旧项目与管理资料。",
+)
 VENT = Section(
     "WS 704-2010",
     _digest("WS 704-2010"),
@@ -129,6 +186,27 @@ _PARAGRAPHS = {
 }
 
 
+# Alternative exact paragraph digests verified on the same PDF page after
+# local extraction (NFKC punctuation, wrapped headings and OCR line breaks).
+_LOCAL_PARAGRAPHS = {
+    (
+        "GBZ 331-2024",
+        "6.2.9.2.5",
+    ): "fa57058f99376c39b799ac4323dffc21d8ab4d9ae81066368af97f3616fad19f",
+    (
+        "GBZ 331-2024",
+        "6.2.9.2.6",
+    ): "5f6aae955d5f9d0ee9b2f79f82c988c9b1f7cc1c9536a3d0d25b5c4d4e5645d2",
+    ("WS/T 758-2016", "7.1"): "5f1afd019dc85f1fe2cff609b1453affd90674a4a2dd085ffedb99b52119e53c",
+    ("GB 39800.1-2020", "3.6"): "c937253ed11e1f98c84febcebd4d150aab30efd0ac5420b93ec254badd0120e6",
+    ("GBZ/T 196-2025", "6.1"): "121951e6b935a2477b9b0d5a7ea4b5ea8fd672ce2bb3eb52f01d59a1e0cfad85",
+    ("GBZ/T 229.1-2025", "1"): "aa4d6ace6d2ffc5d7ab90f03cbcb7316c7b082f442dbc60512f4b5c02eac4406",
+    ("GBZ/T 195-2007", "1"): "146c1bf1ba7322476c8138a7832fb8a7c36e8706f9502b03ea340edeedf96155",
+    ("GBZ 2.1-2019", "4.1"): "dc4d6904cfd1500101239502fe6b3387343364b159be3cab77d474463cb36761",
+    ("GBZ 2.1-2019", "6.3.4"): "b1d8160c737511db2405a8abc36647bdb6f4aca6a86459d033d50dc3c6ecf363",
+}
+
+
 def checked_file(digest):
     try:
         root = get_settings().storage_root.resolve()
@@ -205,6 +283,9 @@ def section_hit(spec, as_of, reader):
             compact = re.sub(r"\s+", "", para)
             if all(s in compact for s in spec.phrases) and hashlib.sha256(
                 compact.encode()
-            ).hexdigest() == _PARAGRAPHS.get((spec.number, spec.locator)):
+            ).hexdigest() in (
+                _PARAGRAPHS.get((spec.number, spec.locator)),
+                _LOCAL_PARAGRAPHS.get((spec.number, spec.locator)),
+            ):
                 return dict(hit, chunk_id=str(hit["id"]), kind="chunk", text=para)
     return None

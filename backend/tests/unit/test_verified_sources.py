@@ -14,6 +14,7 @@ from occupational_health.services.reporting.verified import (
     AMENDMENTS,
     CHECKED_ON,
     MAIN,
+    OFFICIAL_FILES,
     SOURCES,
     change_rows,
 )
@@ -23,7 +24,7 @@ from occupational_health.services.retrieval.service import RetrievalService
 
 
 def record(i):
-    sha, doc = next((key, r) for key, r in SOURCES.items() if r["i"] == i)
+    sha, doc = next((key, r) for key, r in SOURCES.items() if r.get("i") == i)
     result = dict(
         title=doc["title"],
         file_sha256=sha,
@@ -49,8 +50,19 @@ def record(i):
     return result
 
 
-def test_complete_register_and_exact_binding():
-    baseline = {key: value for key, value in SOURCES.items() if key not in ADDED}
+def test_complete_register_and_exact_binding(monkeypatch):
+    # This test isolates edition verification. Exercise default denial separately.
+    from occupational_health.services import standard_access
+
+    monkeypatch.setattr(
+        standard_access, "authorized", lambda digest, root=None: digest in standard_access.DIGESTS
+    )
+    baseline = {
+        key: value
+        for key, value in SOURCES.items()
+        if key not in ADDED and key not in OFFICIAL_FILES
+    }
+    assert {entry["no"] for entry in OFFICIAL_FILES.values()} == {"GBZ 331-2024", "GB 39800.1-2020"}
     assert {entry["i"] for entry in baseline.values()} == set(range(1, 73))
     counts = Counter()
     for sha, entry in SOURCES.items():
@@ -59,10 +71,27 @@ def test_complete_register_and_exact_binding():
         for field in ("issued", "effective", "from", "to"):
             if entry[field]:
                 date.fromisoformat(entry[field])
-        meta = record(entry["i"])
+        if sha in OFFICIAL_FILES:
+            meta = dict(
+                title=entry["title"],
+                file_sha256=sha,
+                standard_no=entry["no"],
+                document_role="main",
+                lifecycle_status="current",
+                status="searchable",
+            )
+        else:
+            meta = record(entry["i"])
         check = assess_version(meta, CHECKED_ON)
         if sha in baseline:
             counts[check["status"]] += 1
+        elif sha in OFFICIAL_FILES:
+            assert check["status"] == "eligible"
+            assert check["sources"] == entry["urls"]
+            assert assess_version(meta, "2019-01-01")["status"] == "excluded"
+            assert (
+                assess_version(dict(meta, file_sha256="a" * 64), CHECKED_ON)["status"] != "eligible"
+            )
         else:
             assert check["status"] == "eligible" and check["check_original"]
         assert check["scope"] == entry["scope"]

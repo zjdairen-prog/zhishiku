@@ -12,8 +12,10 @@ from occupational_health.services.reporting.checked_limits import AIR, RECHECK, 
 from occupational_health.services.reporting.checked_sections import (
     ETHANOL,
     ETHANOL_NOTE,
+    REUSE,
     SCOPES,
     VENT,
+    direct_section,
     section_hit,
 )
 from occupational_health.services.reporting.comparison import compute
@@ -133,6 +135,17 @@ def source_issues(item: dict, source: dict) -> list[str]:
     if check.get("status") != "eligible":
         errors.extend(check.get("reasons") or ["基准日适用版本未经核实"])
     number = source.get("standard_no")
+    if number == "GBZ 331-2024":
+        start = source.get("page_start")
+        end = source.get("page_end") or start
+        if (
+            not isinstance(start, int)
+            or not isinstance(end, int)
+            or start > end
+            or any(start <= n <= end for n in (4, 14))
+            or re.search(r"GB\s*5(?:0243|2043)", str(source.get("text") or ""))
+        ):
+            errors.append("GBZ 331 的工程验收引用编号存在版本差异，须先核对发布原件和勘误")
     if not number:
         errors.append("缺少可核实的标准编号")
     errors.extend(item.get("edition_conflicts", []))
@@ -337,6 +350,29 @@ def _candidate(item: dict, hit: dict) -> dict:
 
 
 def _research(item: dict, as_of: str, retrieval, principal) -> dict:
+    if item.get("id") == "ppe":
+        from occupational_health.services.standard_access import (
+            DIGESTS,
+            DUTY_URL,
+            STANDARD_URL,
+            UNKNOWN,
+            authorized,
+        )
+
+        if not any(authorized(digest) for digest in DIGESTS):
+            return {
+                "state": "review",
+                "sources": [],
+                "issues": [UNKNOWN],
+                "permission_required": True,
+                "reference_only": {
+                    "standard": "GB 39800.1-2020",
+                    "catalog": STANDARD_URL,
+                    "general_duty": "《工作场所职业卫生管理规定》第十六条",
+                    "url": DUTY_URL,
+                    "note": "可另核一般防护义务，不能据此代替岗位装备选型、配备及维护的标准核查。",
+                },
+            }
     if item.get("edition_conflicts"):
         return {"state": "review", "sources": [], "issues": item["edition_conflicts"]}
     filters = {"as_of": as_of}
@@ -438,8 +474,10 @@ def _research(item: dict, as_of: str, retrieval, principal) -> dict:
     }
 
 
-def _focused_evidence(item, ev, as_of, retrieval):
+def _focused_evidence(item, ev, as_of, retrieval, report_type=None):
     """A table can be checked while the project's comparability remains unresolved."""
+    if ev.get("permission_required"):
+        return ev
     reader = getattr(type(retrieval), "checked_source", None)
     if not reader or not as_of or ev.get("state") == "unavailable" or item.get("edition_conflicts"):
         return ev
@@ -493,10 +531,16 @@ def _focused_evidence(item, ev, as_of, retrieval):
     action = "scope"
     if key == "ethanol_limit" and not sources and item.get("subject") == "乙醇":
         spec, action = ETHANOL, "control_only"
+    elif key == "reuse" and any(
+        standard_matches(number, REUSE.number) for number in item["standards"]
+    ):
+        spec, action = REUSE, "engineering_clause"
     elif (key == "spray_ventilation" and "WS 704" in item["standards"]) or (
         item.get("requirement") == "WS 704-2010" and item.get("spray_applicable")
     ):
         spec, action = VENT, "engineering_clause"
+    elif approved := direct_section(item, report_type):
+        spec, action = approved, "engineering_clause"
     if not spec:
         return ev
     hit = section_hit(spec, as_of, reader)
@@ -612,7 +656,9 @@ def _confirm_conclusion(item, plan, project, retrieval):
 
 def check_item(item, plan, request, retrieval, principal, text, records):
     raw = _research(item, plan["as_of"], retrieval, principal)
-    item["evidence"] = _focused_evidence(item, raw, plan["as_of"], retrieval)
+    item["evidence"] = _focused_evidence(
+        item, raw, plan["as_of"], retrieval, plan.get("report_type")
+    )
     # A combined file dump is a source of leads, never a single measurement.
     project = "" if request.materials and item["kind"] == "limit" else text
     item["assessment"] = assessment(item, plan, project)
