@@ -646,7 +646,9 @@ def record_status(instance, data, state, failures=None):
         f"目标原件 {result['stored']}/{result['total']}，可检索 {result['searchable']}/{result['total']}，"
         f"其中参考原件 {result['exact']} 份，其他官网版本 {len(result['variants'])} 份。"
         f"有效索引 {result['points']} 点（参照 {result['expected_points']}），"
-        f"登记校订 {result['reviews']}/{result['expected_reviews']}，已关联 {result['bound_reviews']} 条。",
+        f"登记校订 {result['reviews']}/{result['expected_reviews']}，已关联 {result['bound_reviews']} 条。另有原件自动核验 {result['native_tables']} 个表格证据块。"
+        f"另核验限值表序号 {result.get('grids', {}).get('serials', 0)} 个、分级表 {result.get('grids', {}).get('grading', 0)} 张，"
+        f"待复核 {len(result.get('grids', {}).get('rejected', []))} 项。",
         flush=True,
     )
     if (

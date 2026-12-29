@@ -26,6 +26,9 @@
 !deploy/release/ops.py
 !deploy/release/release_library.py
 !deploy/release/sync_library.py
+!deploy/release/official_web.py
+!deploy/release/native_grid.py
+!deploy/release/grading_grid.py
 !deploy/release/apply_reviews.py
 !deploy/release/repair_extraction.py
 !deploy/release/ocr_fixes.json

@@ -19,14 +19,16 @@ import release_library as library
 from build_media import sign_list, WEIGHTS
 
 ROOT = k.BASE.parents[1]
-PRIVATE_TABLES = Path("backend/src/occupational_health/services/retrieval")
 ORDER_ARCHIVE = "037d8378d0cfa54167aac21119494420d051e29fc718735ef08fc3ffa37b3a19"
-PUBLIC_VERSION = "2026.12.29.6"
+PUBLIC_VERSION = "2026.12.29.7"
 TOOLS = (
     "ops.py",
     "release_library.py",
     "sync_library.py",
     "apply_reviews.py",
+    "official_web.py",
+    "native_grid.py",
+    "grading_grid.py",
     "repair_extraction.py",
     "ocr_fixes.json",
     "cold.py",
@@ -39,6 +41,7 @@ FILES = (
     "PUBLIC-RIGHTS.md",
     "kbctl.py",
     "wizard.py",
+    "official_web.py",
     "release_library.py",
     "public_runtime.py",
     "Apache-2.0.txt",
@@ -52,6 +55,117 @@ BASE_IMAGES = {
     "node:24-bookworm-slim": "57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
     "python:3.12-slim-bookworm": "632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2",
 }
+
+
+def apply_origin_audit(data):
+    """Apply individually checked additions without changing the legacy inventory."""
+    audit = k.read(k.BASE / "origin_audit.json")
+    records = audit["entries"]
+    index = {
+        r["id"]: r for r in data["documents"] if r["mode"] not in ("online", "bundle")
+    }
+    k.need(
+        len(index) == len(records) == 67 and set(index) == {x["id"] for x in records},
+        "待补清单与来源核验记录不一致",
+    )
+    for item in records:
+        i = item["id"]
+        r = index[i]
+        k.need(
+            item["original"] == r["sha256"] and item["number"] == r["number"],
+            "待补文件的题录或摘要已变化",
+        )
+        r.update(
+            evidence=item["evidence"],
+            references=list(dict.fromkeys([*item["references"], *r["references"]])),
+            source_review=item["verdict"],
+        )
+        if "file" not in item:
+            if i == 203:
+                r["status"] = "review"
+            if item["verdict"] == "confirmed_manual":
+                r["rights"] = (
+                    "已核对正式文件。按平台要求自行下载，确认存储与索引权限，使用补件目录导入。"
+                )
+            continue
+        f = item["file"]
+        k.need(
+            r["mode"] == "manual"
+            and r["status"] != "excluded"
+            and item["verdict"]
+            in {"exact", "alternate", "variant", "official_pdf", "official_html"}
+            and set(f)
+            == {
+                "url",
+                "sha256",
+                "size",
+                "transport",
+                "bytes",
+                "title",
+                "issued",
+                "effective",
+                "suffix",
+            }
+            and (item["verdict"] == "exact") == (r["sha256"] == f["sha256"])
+            and (
+                item["pages"] > 0 if f["suffix"] == ".pdf" else i in library.WEB_SOURCES
+            )
+            and item["binding"] == library.eligibility({**r, **f}),
+            "新增官网附件未核准",
+        )
+        if f["sha256"] != r["sha256"]:
+            r["legacy"] = {key: r[key] for key in library.LEGACY_FIELDS}
+        r.update(f, mode="online")
+        domain = library.urlsplit(r["url"]).hostname
+        publisher, terms = {
+            "www.mem.gov.cn": (
+                "应急管理部",
+                "https://www.mem.gov.cn/hd/gzly/lyhf/202106/t20210628_390119.shtml",
+            ),
+            "www.nhc.gov.cn": (
+                "国家卫生健康委",
+                "https://www.nhc.gov.cn/jgfwzx/pzfxxgk/gywm.shtml",
+            ),
+            "www.chinamine-safety.gov.cn": (
+                "国家矿山安全监察局",
+                item["references"][1],
+            ),
+            "rsj.wuhan.gov.cn": ("武汉市人力资源和社会保障局", r["url"]),
+            "www.gjxfj.gov.cn": ("国家信访局", r["url"]),
+        }[domain]
+        if i in library.WEB_SOURCES:
+            terms = r["url"]
+        r["basis"] = list(dict.fromkeys([terms, *r["basis"]]))
+        r["permission"] = dict(
+            source=domain,
+            publisher=publisher,
+            source_terms=terms,
+            binding=item["binding"],
+            pages=item["pages"],
+            extractable=True,
+            copyright_pages=item["copyright_pages"],
+            limited_use_pages=[],
+            checked_on=audit["checked_on"],
+            condition="confirm_existing_rights",
+            automatic_download="user_authority_required",
+            local_index="user_authority_required",
+            redistribution=False,
+            professional_use="not_granted",
+        )
+        notice = (
+            "仅提取法规正文，使用条号和原网址核对，分段位置不代表印刷页码。"
+            if i in library.WEB_SOURCES
+            else "官网版单独解析，不继承其他版式的页码和校订。"
+            if r.get("legacy")
+            else "官网正式附件。"
+        )
+        if item["copyright_pages"]:
+            notice += "原件有版权提示。"
+        r["rights"] = (
+            notice
+            + "仅在已有自动下载、保存和索引权利时勾选。未授予报告使用或再分发权。"
+        )
+        k.need(library.reviewed(r), "新增附件不满足获取条件")
 
 
 def public_catalog():
@@ -108,6 +222,19 @@ def public_catalog():
             r["rights"] = "使用范围受限，未开放自动获取，须另核授权后自备。"
         else:
             notice = ""
+            if item.get("alternate"):
+                alt = item["alternate"]
+                alt_terms = policy["sources"]["www.nhc.gov.cn"][1]
+                r["references"] = list(dict.fromkeys([*r["references"], alt["url"]]))
+                r["basis"] = list(dict.fromkeys([*r["basis"], alt_terms]))
+                r["permission"].update(
+                    alternate_terms=alt_terms,
+                    alternate_binding=library.eligibility(
+                        dict(r, url=alt["url"], referrer=None)
+                    ),
+                )
+                notice += "主站技术故障时可从国家卫健委主站取得已核验的同一文件，须同时核对两站权限。"
+
             if item["copyright_pages"]:
                 notice = (
                     "原件第"
@@ -129,6 +256,7 @@ def public_catalog():
         == [library.ORDER],
         "只可提供已核实的部令",
     )
+    apply_origin_audit(data)
     return library.validate(data)
 
 
@@ -149,6 +277,7 @@ def write_rights(folder, data):
             "目录号",
             "来源",
             "登记附件",
+            "同指纹备用入口",
             "发布或使用依据",
             "原件 SHA-256",
             "PDF页数",
@@ -170,9 +299,10 @@ def write_rights(folder, data):
                 row["number"],
                 p["publisher"],
                 row.get("url", row["references"][0]),
+                p.get("alternate", {}).get("url", ""),
                 p["source_terms"],
                 row["sha256"],
-                p["pages"],
+                p["pages"] or "网页正文",
                 "、".join(map(str, p["copyright_pages"])) or "未检出明确标记，仍须核权",
                 "须先核实自动下载权限"
                 if row["mode"] == "online"
@@ -258,31 +388,28 @@ def runtime_tree(dst):
             "FROM " + image + " AS", "FROM " + image + "@sha256:" + sha + " AS"
         )
     f.write_text(text, "utf8", newline="\n")
-    source = ROOT / PRIVATE_TABLES
-    previous = [
-        row["before"]
-        for row in k.read(source / "reviewed_table_updates.json")["updates"]
-    ]
-    variants = {
-        key: v["checksum"]
-        for key, v in k.read(source / "verified_page_variants.json").items()
-    }
+    # The verification-only marker is identical to the public v1.1 starter.
+    # Do not consult the developer's correction history, recipes or data.
+    marker = k.read(k.BASE / "public_signatures.json")
     k.need(
-        previous
-        and variants
-        and all(library.is_sha(v) for v in [*previous, *variants.values()]),
-        "校订核验指纹缺失",
-    )
-    k.write(
-        dst / public.MARKER,
-        dict(
-            format=1,
-            distribution=public.PUBLIC,
-            acquisition=library.ACQUISITION,
-            old_checksums=previous,
-            variants=variants,
+        set(marker)
+        == {"format", "distribution", "acquisition", "old_checksums", "variants"}
+        and marker["distribution"] == public.PUBLIC
+        and marker["format"] == 1
+        and marker["acquisition"] == library.ACQUISITION
+        and marker["old_checksums"]
+        and marker["variants"]
+        and all(
+            library.is_sha(v)
+            for v in [*marker["old_checksums"], *marker["variants"].values()]
+        )
+        and set(marker["variants"])
+        <= set(
+            k.read(dst / Path(public.MARKER).with_name("reviewed_table_checksums.json"))
         ),
+        "公开校验标识不完整",
     )
+    k.write(dst / public.MARKER, marker)
     return public.manifest(dst)
 
 

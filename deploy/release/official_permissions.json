@@ -652,7 +652,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/fzs/c100048/201711/807119d9b9cd4456bafde73dc2a14494/files/1733125230443_23692.pdf",
+    "sha256": "4c7af716359ddcf1d0bda1a413287f0603ed2d96debcf500606096b54aca8d5e",
+    "size": 2675323,
+    "checked_on": "2026-12-29"
+   }
   },
   "65": {
    "reprint_restricted": false,
@@ -796,7 +802,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/wjw/pyl/202407/07e68e7458c648df99a7d7a4f62a6651/files/1739780389997_53535.pdf",
+    "sha256": "3c89643c40c05aba8e03a0573f5ec8bf9d2324b3a250507885878c0ebc9abee5",
+    "size": 109443,
+    "checked_on": "2026-12-29"
+   }
   },
   "80": {
    "reprint_restricted": false,
@@ -838,7 +850,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2017/12/20171206102126150.pdf",
+    "sha256": "089e0ef6685978e8d89a5b0fcc805a02943b10e2f2afb51299a7b09bd8107915",
+    "size": 369872,
+    "checked_on": "2026-12-29"
+   }
   },
   "84": {
    "reprint_restricted": false,
@@ -900,7 +918,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2017/11/20171115163118640.pdf",
+    "sha256": "61e5999f91bb984a88312a64baff531578e010eac5f19efe5fe6b293923e1007",
+    "size": 427574,
+    "checked_on": "2026-12-29"
+   }
   },
   "91": {
    "reprint_restricted": true,
@@ -1373,7 +1397,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2016/12/20161213144924304.pdf",
+    "sha256": "429557a536579d8db9993eadee461ebd46d5424dbd925238299983451890a354",
+    "size": 1359315,
+    "checked_on": "2026-12-29"
+   }
   },
   "141": {
    "reprint_restricted": false,
@@ -1397,7 +1427,13 @@
     14
    ],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/wjw/pyl/200705/39019/files/1739779655603_50074.pdf",
+    "sha256": "83d7899361586aeb1c7a0af1c9b3ad4da690caaca8178534eb5603d128701da9",
+    "size": 6494972,
+    "checked_on": "2026-12-29"
+   }
   },
   "144": {
    "reprint_restricted": false,
@@ -1419,7 +1455,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/wjw/pyl/201712/0c849c68aa9b48549056712aea6f97b9/files/1739779815030_74728.pdf",
+    "sha256": "4d7f7f511b725908b3f16399ceb0655efab078e8a40c532cdc688345101671bb",
+    "size": 519804,
+    "checked_on": "2026-12-29"
+   }
   },
   "146": {
    "reprint_restricted": false,
@@ -1469,7 +1511,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/wjw/pyl/201712/d6e12fc83811441797db772f9ff44378/files/1739780105939_35395.pdf",
+    "sha256": "ad737b1be5b226a72948e8cb64fa34be14e7b393d1e2b02f940b0f8286c7816b",
+    "size": 360791,
+    "checked_on": "2026-12-29"
+   }
   },
   "152": {
    "reprint_restricted": false,
@@ -1551,7 +1599,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/fzs/c100048/202509/34e389ad3efd4ad1a830acd2150d8132/files/GBZT%20192.1%E2%80%942025-20250923160120704.pdf",
+    "sha256": "f401bc163348a03d114070385160e55a23678c8203de9b531e3e7cf5c1c92baf",
+    "size": 303679,
+    "checked_on": "2026-12-29"
+   }
   },
   "164": {
    "reprint_restricted": false,
@@ -1571,7 +1625,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2017/10/20171026153717238.pdf",
+    "sha256": "519e82bfeaa81386a8f44dd6c55a8ee0f0a609e76c020372d765a0169282ee91",
+    "size": 518729,
+    "checked_on": "2026-12-29"
+   }
   },
   "167": {
    "reprint_restricted": false,
@@ -1613,7 +1673,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2017/12/20171204153203508.pdf",
+    "sha256": "d81743fc1b316482e539dd3a81f562fe5632c197eb373ee0ed16193956ac9f8d",
+    "size": 433380,
+    "checked_on": "2026-12-29"
+   }
   },
   "171": {
    "reprint_restricted": false,
@@ -1749,7 +1815,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/wjw/pyl/201412/132d4e62a0b74360983705493c878dd5/files/1739779907047_39148.pdf",
+    "sha256": "cb69830d5c6a75e86495009d855dc1b15ab3d040a9db20349b77a56a5995af38",
+    "size": 2541178,
+    "checked_on": "2026-12-29"
+   }
   },
   "189": {
    "reprint_restricted": true,
@@ -2132,7 +2204,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/wjw/pyl/201712/e73582c87abc408f8df96a723c2fb7db/files/1739779872371_19385.pdf",
+    "sha256": "c4b0a6e89466f97a4e35e96eccb6a4d0cb75e94fa0ef38c20be6963890fdb2c5",
+    "size": 369349,
+    "checked_on": "2026-12-29"
+   }
   },
   "227": {
    "reprint_restricted": false,
@@ -2237,7 +2315,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2017/11/20171115163154294.pdf",
+    "sha256": "535598a6adaea53de74402f5ef86cc294ed7b15ffc36c9f3f78f72fdaa53f0c5",
+    "size": 574850,
+    "checked_on": "2026-12-29"
+   }
   },
   "237": {
    "reprint_restricted": false,
@@ -2287,7 +2371,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/fzs/c100048/202509/34e389ad3efd4ad1a830acd2150d8132/files/GBZT%20189.9%E2%80%942025-20250923160102759.pdf",
+    "sha256": "508bcaba8732706ddfb61f4640514b0d4cc5ce51da3299c3e074742474b0b220",
+    "size": 545202,
+    "checked_on": "2026-12-29"
+   }
   },
   "242": {
    "reprint_restricted": false,
@@ -2331,7 +2421,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2014/10/20141030103830863.pdf",
+    "sha256": "278451ab7f801c0f80038f1744c55acb4e64179b89327d5f1e111a0084ab1d0a",
+    "size": 2321499,
+    "checked_on": "2026-12-29"
+   }
   },
   "247": {
    "reprint_restricted": false,
@@ -2533,7 +2629,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/wjw/pyl/202509/c822c9b25ce2427686962bffd7e12933/files/GBZT%20342%E2%80%942025-20250904171423804.pdf",
+    "sha256": "140ea4b2e3a325eda57b33b221767609d54bfb93e7d5d699812d2b15a027681d",
+    "size": 392102,
+    "checked_on": "2026-12-29"
+   }
   },
   "273": {
    "reprint_restricted": false,
@@ -2573,7 +2675,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2014/12/20141217153603314.pdf",
+    "sha256": "2bc9be099dfe8dc1f9858c4c7941f7255f03863664d43c39b216b2d96eeea2aa",
+    "size": 1207497,
+    "checked_on": "2026-12-29"
+   }
   },
   "277": {
    "reprint_restricted": false,
@@ -2719,7 +2827,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2016/12/20161213144332949.pdf",
+    "sha256": "0f1a07e66e1fc213f2caafb362ccb3dfb37ab60f24039f06d66bcdad603ea7e2",
+    "size": 828363,
+    "checked_on": "2026-12-29"
+   }
   },
   "292": {
    "reprint_restricted": false,
@@ -3087,7 +3201,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2017/12/20171204133359668.pdf",
+    "sha256": "49bd2a82866e772ebebb1c5a9fe6a6e52c3e445df0af654ee53c6a3a8aebb66b",
+    "size": 509430,
+    "checked_on": "2026-12-29"
+   }
   },
   "332": {
    "reprint_restricted": false,
@@ -3243,7 +3363,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2017/12/20171204133942570.pdf",
+    "sha256": "5e2d2b33b9ab463cec3fc7f9aed17832f7bc9cf1f1a501a67dddf36819bafff4",
+    "size": 389289,
+    "checked_on": "2026-12-29"
+   }
   },
   "350": {
    "reprint_restricted": false,
@@ -3485,7 +3611,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2018/09/20180914094002233.pdf",
+    "sha256": "8d086997375363e3294295510d012ac9d73dc0d17970ade0bcf86e270833d084",
+    "size": 304268,
+    "checked_on": "2026-12-29"
+   }
   },
   "376": {
    "reprint_restricted": false,
@@ -3641,7 +3773,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/fzs/c100048/201909/51ca1d5602524c679df63615a4697741/files/1734000620463_75060.pdf",
+    "sha256": "1fda5167317a55be7db01f98645bb50ae9c514127fcc3d95dbf90010264a0d02",
+    "size": 2135026,
+    "checked_on": "2026-12-29"
+   }
   },
   "391": {
    "reprint_restricted": false,
@@ -3731,7 +3869,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/fzs/c100048/202509/93c5090f626f471b98dac5088824fc8a/files/GBZT%20341%E2%80%942025.pdf",
+    "sha256": "fd155b6164184f7678cc5f3d99210f1a9086714ba1c134c95c507f6d6881dff8",
+    "size": 569986,
+    "checked_on": "2026-12-29"
+   }
   },
   "400": {
    "reprint_restricted": false,
@@ -4179,7 +4323,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2017/10/20171026154012835.pdf",
+    "sha256": "d8077ceaba443526057bcb17321d15775054e5f473734fc76e687596b2dbb6e2",
+    "size": 1402319,
+    "checked_on": "2026-12-29"
+   }
   },
   "449": {
    "reprint_restricted": false,
@@ -4531,7 +4681,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/cms-search/downFiles/d335c29f32964ce49c04c4b95580a48e.pdf",
+    "sha256": "fd7613fe3ffbc396d743b57af0461829886f67eeb9328f1bae0715392a9d6ff7",
+    "size": 340262,
+    "checked_on": "2026-12-29"
+   }
   },
   "489": {
    "reprint_restricted": false,
@@ -4661,7 +4817,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/wjw/pyl/202602/f2f54d754f9e4d53b644297aa7c564b4/files/GBZT%20300.1%E2%80%942026-20260227161923514.pdf",
+    "sha256": "2bd651125ebd5cf4c6e4e9c571397c973d7783cec1a4fe7d608f5ba9a252bac2",
+    "size": 390193,
+    "checked_on": "2026-12-29"
+   }
   },
   "503": {
    "reprint_restricted": false,
@@ -4881,7 +5043,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/fzs/c100048/202602/5870a0a70f0d40f1a4adb099d4661dc8/files/GBZT%20210.4%E2%80%942026.pdf",
+    "sha256": "426c6e3d22b38c44275464aa3f792f3c6208456202fc15ec60696162b00477b1",
+    "size": 542460,
+    "checked_on": "2026-12-29"
+   }
   },
   "528": {
    "reprint_restricted": false,
@@ -4941,7 +5109,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/wjw/pyl/202211/e1c7912c2b7e4ba48f339b3c7470a255/files/1739780288440_68982.pdf",
+    "sha256": "3446e89ec49faa862fcfad0e27ebdd983a1b2e8fc43b7cad2ebbff152312076c",
+    "size": 110739,
+    "checked_on": "2026-12-29"
+   }
   },
   "536": {
    "reprint_restricted": false,
@@ -4981,7 +5155,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2014/12/20141212143329860.pdf",
+    "sha256": "1644c6f1cad9e40c0cad2ea680b2fd2fef65ddb262bf66537509626f0c88cd93",
+    "size": 721790,
+    "checked_on": "2026-12-29"
+   }
   },
   "540": {
    "reprint_restricted": false,
@@ -4991,7 +5171,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/wjw/pyl/202602/2ce629a245af49f8ba8aa8ac40ab9d0e/files/GBZT%20343%E2%80%942026-20260227162052530.pdf",
+    "sha256": "cfd9ad092dfd994c7a12124ead9299c33411124f02d017200936065fb803a480",
+    "size": 440931,
+    "checked_on": "2026-12-29"
+   }
   },
   "541": {
    "reprint_restricted": false,
@@ -5221,7 +5407,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/wjw/pyl/202509/8cb5906768ec4562b5b48878a84a20a5/files/GBZT%20300.166%E2%80%942025-20250904170845568.pdf",
+    "sha256": "231d1ad122b7350753703fac969af47a2c3e4aa86c5b5fa38194abf9096b9e64",
+    "size": 1291194,
+    "checked_on": "2026-12-29"
+   }
   },
   "568": {
    "reprint_restricted": false,
@@ -5243,7 +5435,13 @@
    "source": "niohp.chinacdc.cn",
    "copyright_pages": [],
    "limited_use_pages": [],
-   "condition": "confirm_existing_rights"
+   "condition": "confirm_existing_rights",
+   "alternate": {
+    "url": "https://www.nhc.gov.cn/ewebeditor/uploadfile/2014/12/20141217152530413.pdf",
+    "sha256": "9ea8915b6ee249287b85de5c898bc9a3841d0f2bf064ecdde776bbc324ccd9ff",
+    "size": 961569,
+    "checked_on": "2026-12-29"
+   }
   }
  }
 }

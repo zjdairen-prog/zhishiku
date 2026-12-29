@@ -25,8 +25,28 @@ def test_individual_gate_and_no_redistribution(catalog):
     raw = cli.read(media.k.BASE / "catalog.json")
     registered = {r["id"] for r in raw["documents"] if r["mode"] == "online"}
     screened = [r for r in catalog["documents"] if "permission" in r]
-    assert len(registered) == len(screened) == 502
-    assert {r["id"] for r in screened} == registered
+    assert len(registered) == 502 and len(screened) == 520
+    extras = {
+        33,
+        53,
+        139,
+        156,
+        162,
+        175,
+        185,
+        252,
+        293,
+        339,
+        342,
+        352,
+        409,
+        470,
+        488,
+        516,
+        535,
+        542,
+    }
+    assert {r["id"] for r in screened} == registered | extras
     assert all(not r["permission"]["redistribution"] for r in screened)
     assert all(r["permission"]["professional_use"] == "not_granted" for r in screened)
     for r in screened:
@@ -256,10 +276,14 @@ def test_rights_export(catalog, tmp_path):
     media.write_rights(tmp_path, catalog)
     with (tmp_path / "OFFICIAL-ACCESS.csv").open(encoding="utf-8-sig") as fp:
         lines = list(csv.reader(fp))
-    assert len(lines) == 503
-    assert len({r[6] for r in lines[1:]}) == 502
+    assert len(lines) == 521
+    indexed = [dict(zip(lines[0], r, strict=True)) for r in lines[1:]]
+    assert len({r["原件 SHA-256"] for r in indexed}) == 520
+    assert sum(bool(r["同指纹备用入口"]) for r in indexed) == 33
     assert all(
-        r[11] == "未确认，单独核实" and r[12] == "无随包再分发许可" for r in lines[1:]
+        r["专业报告使用"] == "未确认，单独核实"
+        and r["公开再分发"] == "无随包再分发许可"
+        for r in indexed
     )
 
 
@@ -270,7 +294,7 @@ def test_official_zip_imports_only_confirmed_member(tmp_path, monkeypatch, catal
     items = [
         r
         for r in catalog["documents"]
-        if r["mode"] == "online" and r["transport"] != r["sha256"]
+        if r["mode"] == "online" and r["url"].lower().endswith(".zip")
     ]
     assert len(items) == 18 and len({r["transport"] for r in items}) == 1
     # Synthetic response, one permitted PDF inside a shared official archive.

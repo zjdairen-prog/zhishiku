@@ -48,6 +48,37 @@ def _one(pattern: str, record: str):
     return entries[0] if len(entries) == 1 else ""
 
 
+def _verified_page(item, source, as_of):
+    """Reopen an importer-created row, even when no signed review was supplied."""
+    from uuid import UUID
+
+    from occupational_health.services.reporting.checked_limits import check_limit, native_location
+    from occupational_health.services.reporting.checked_sections import read_published
+
+    if (
+        not as_of
+        or as_of > FOCUSED_ON
+        or source.get("is_edited")
+        or source.get("needs_review")
+        or source.get("review_reasons")
+    ):
+        return False
+    key = item["id"]
+    digest, page, tid = native_location(key)
+    if source.get("pages") != str(page) or not source.get("excerpt"):
+        return False
+    try:
+        cid = str(UUID(str(source.get("chunk_id") or source.get("id"))))
+    except ValueError:
+        return False
+
+    def reader(h, p, day, *, chunk_id):
+        if (h, p, day, chunk_id) == (digest, page, as_of, cid):
+            yield from read_published(h, p, day, chunk_id=cid, native_id=tid)
+
+    return bool(check_limit(item, dict(source, chunk_id=cid), as_of, reader))
+
+
 def compute(
     item: dict, project: str, stage: str, as_of: str, source: dict, *, record_source: str = ""
 ) -> dict | None:
@@ -58,7 +89,10 @@ def compute(
         or item["id"] not in {"noise_limit", "toluene_limit", "methanol_limit"}
     ):
         return None
-    if not source.get("correction") or source.get("kind") != "table" or item.get("missing_facts"):
+    if source.get("kind") != "table" or item.get("missing_facts"):
+        return None
+    native = not source.get("correction")
+    if native and not _verified_page(item, source, as_of):
         return None
     if (source.get("version_check") or {}).get("status") != "eligible" or any(
         issue
@@ -143,7 +177,7 @@ def compute(
         subject = item["subject"]
         if (
             source["standard_no"] != "GBZ 2.1-2019"
-            or source["pages"] != "15-16"
+            or (not native and source["pages"] != "15-16")
             or not normalize(source["excerpt"]).startswith("表1(")
         ):
             return None

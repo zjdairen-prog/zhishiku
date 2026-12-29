@@ -43,6 +43,27 @@ NOISE_GRID = [
     ["5d/w,≠8h/d", "85", "计算8h等效声级"],
     ["≠5d/w", "85", "计算40h等效声级"],
 ]
+NATIVE_VERSION = "pdf-evidence-v1"
+
+
+def native_table_id(digest, page, identifier):
+    from uuid import NAMESPACE_URL, uuid5
+
+    return str(uuid5(NAMESPACE_URL, f"{digest}/{page}/{identifier}"))
+
+
+def native_location(key):
+    """Stable identifier bound to the exact physical edition, page and printed locator."""
+    if key == "noise_limit":
+        digest, page, identifier = NOISE, 8, "表9"
+    elif key in AIR:
+        row = AIR[key]
+        digest, page, identifier = (FIRST if key == "benzene_limit" else MAIN), row.page, row.serial
+    else:
+        return None
+    return digest, page, native_table_id(digest, page, identifier)
+
+
 SKIN = "表1注1及附录 A.4 提示须另核经皮吸收和皮肤防护。"
 NOISE_CONDITIONS = (
     "第11.2.1条及表9分三档。每周5天且每天8小时，非稳态用8小时等效声级。"

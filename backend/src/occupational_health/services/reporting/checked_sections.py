@@ -219,7 +219,7 @@ def checked_file(digest):
         return False
 
 
-def read_published(digest, page, as_of, *, chunk_id=None):
+def read_published(digest, page, as_of, *, chunk_id=None, native_id=None):
     """Require current visible parent, exact PDF bytes, version, and masked body."""
     from occupational_health.services.documents.chunk_review import ChunkReviewService
 
@@ -238,11 +238,41 @@ def read_published(digest, page, as_of, *, chunk_id=None):
             Chunk.page_start <= page,
             Chunk.page_end >= page,
             Chunk.chunk_role != "child",
-            Chunk.block_type == ("table" if chunk_id else "text"),
+            Chunk.block_type == ("table" if chunk_id or native_id else "text"),
         )
     )
+    if native_id:
+        from occupational_health.services.reporting.checked_limits import NATIVE_VERSION
+
+        stmt = stmt.where(
+            Chunk.chunker_version == NATIVE_VERSION,
+            Chunk.table_id == native_id,
+            Chunk.is_edited.is_(False),
+            Chunk.page_start == page,
+            Chunk.page_end == page,
+        )
     with SessionLocal() as db:
         ids = list(db.scalars(stmt.order_by(Chunk.ordinal, Chunk.id)))
+        if native_id:
+            if len(ids) != 1:
+                return
+            child = db.scalar(
+                select(Chunk.id)
+                .join(Document, Document.id == Chunk.document_id)
+                .where(
+                    Chunk.parent_chunk_id == str(ids[0]),
+                    Chunk.chunk_role == "child",
+                    Chunk.table_id == native_id,
+                    Chunk.chunker_version == NATIVE_VERSION,
+                    Chunk.index_visible.is_(True),
+                    Chunk.is_edited.is_(False),
+                    Chunk.version_id == Document.current_version_id,
+                    Chunk.pipeline_revision == Document.active_pipeline_revision,
+                )
+                .limit(1)
+            )
+            if not child:
+                return
         if chunk_id:
             child = db.get(Chunk, UUID(str(chunk_id)))
             if not child or child.is_edited or not child.index_visible:

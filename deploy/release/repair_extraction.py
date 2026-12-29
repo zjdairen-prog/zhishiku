@@ -16,6 +16,18 @@ import sys
 
 RULES = json.loads(Path(__file__).with_name("ocr_fixes.json").read_bytes())
 VERSION = "ocr-20261230-1"
+LAYOUT_VERSION = "ocr-20261230-layout-2"
+
+
+def _receipt_version(rule):
+    return LAYOUT_VERSION if rule.get("layout_version") == 2 else VERSION
+
+
+def _requires_rebuild(rule):
+    # A previously blank-looking page can have indexed watermark fragments.
+    return rule.get("layout_version") == 2 or any(
+        rule.get(k) for k in ("ocr", "turn", "section_pages")
+    )
 
 
 def import_profile(job, doc, h, origin):
@@ -47,7 +59,7 @@ def migrate(root, managed, rows, added, admin):
     done = json.loads(receipt.read_bytes()) if receipt.exists() else {}
     for h in added:
         if h in RULES:
-            done[h] = VERSION
+            done[h] = _receipt_version(RULES[h])
     with SessionLocal() as db:
         todo = [
             (d.id, v.id, f.sha256, f.storage_key, f.page_count)
@@ -56,7 +68,7 @@ def migrate(root, managed, rows, added, admin):
             and allowed(f.sha256, d.standard_no, d.title, root=root)
             and f.sha256 in rows
             and f.sha256 not in added
-            and done.get(f.sha256) != VERSION
+            and done.get(f.sha256) != _receipt_version(RULES[f.sha256])
             and managed.get(f.sha256) == str(d.id)
             and d.title == rows[f.sha256]["title"]
             and d.standard_no == rows[f.sha256]["number"]
@@ -89,7 +101,7 @@ def migrate(root, managed, rows, added, admin):
             profile = import_profile(oldjob, doc, h, rows[h].get("url"))
             if not profile:
                 continue
-            if not any(rule.get(k) for k in ("ocr", "turn", "section_pages")):
+            if not _requires_rebuild(rule):
                 # A blank page was previously labelled OCR_FAILED. No index
                 # content is changed or removed, even on an earlier generation.
                 for page in db.scalars(
@@ -106,7 +118,7 @@ def migrate(root, managed, rows, added, admin):
                     page.status = PageStatus.EMPTY
                     page.failure_code = None
                     page.safe_failure_message = None
-                done[h] = VERSION
+                done[h] = _receipt_version(rule)
                 continue
             count = db.scalar(
                 select(func.count())
@@ -182,7 +194,7 @@ def migrate(root, managed, rows, added, admin):
                 >= count,
                 "历史片段未保留",
             )
-        done[h] = VERSION
+        done[h] = _receipt_version(rule)
         retired += count
     if done:
         receipt.write_text(json.dumps(done, sort_keys=True), "utf8")

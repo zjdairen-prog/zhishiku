@@ -100,6 +100,9 @@ def conflicts(db, root, data):
 
 
 def inventory(data):
+    from collections import defaultdict
+
+    spans = defaultdict(list)
     root = get_settings().storage_root.resolve()
     with SessionLocal() as db:
         check_idle(db)
@@ -128,7 +131,9 @@ def inventory(data):
             numbers=sorted(numbers),
             points=sum(v for k, v in counts.items() if k in wanted),
             reviews=review["matched"],
-            bound_reviews=apply_reviews.active_reviews(root),
+            bound_reviews=apply_reviews.active_reviews(root, spans=spans),
+            native_tables=apply_reviews.active_native(root),
+            grids=apply_reviews.active_grids(root, reviewed_spans=spans),
         )
 
 
@@ -262,7 +267,7 @@ def update(data, folder, items):
         check({s[1] for s in after["files"]} == stored | added, "文件清单变化异常")
     retired = repair_extraction.migrate(root, managed, rows, added, admin)
     entries = apply_reviews.merge(folder, root, visible)
-    apply_reviews.attach(root, entries, managed)
+    retired += apply_reviews.attach(root, entries, managed)
     if added:
         registry.write_text(json.dumps(managed), "utf8")
     return retired

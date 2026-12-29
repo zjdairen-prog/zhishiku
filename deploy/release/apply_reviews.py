@@ -1,14 +1,13 @@
 """Apply verified reviews and attach searchable rows on an isolated generation."""
 
-from collections import defaultdict
-from occupational_health.services.retrieval.local_reviews import bindings, binding_for
-from uuid import uuid5
+import hashlib
 import json
+import re
+from collections import defaultdict
+from uuid import uuid5
 
-from sqlalchemy import select, func
-from ops import qdrant, ready
-from seed import sources
 from occupational_health.core.config import get_settings
+from occupational_health.core.errors import ApiError
 from occupational_health.db.models.content import Chunk, Page
 from occupational_health.db.models.taxonomy import DocumentTag
 from occupational_health.db.session import SessionLocal
@@ -18,13 +17,34 @@ from occupational_health.services.chunking.service import (
     build_children_from_parents,
 )
 from occupational_health.services.embedding.client import EmbeddingClient
+from occupational_health.services.extraction.pdf_reader import layout
 from occupational_health.services.extraction.table_html import (
+    canonical_rows,
+    parse_html_table,
     rows_to_html,
     rows_to_text,
 )
 from occupational_health.services.indexing.qdrant import QdrantIndexer
+from occupational_health.services.indexing.schema import COLLECTION
 from occupational_health.services.masking.service import mask_text
-from occupational_health.services.retrieval.local_reviews import registry, generate
+from occupational_health.services.reporting.checked_limits import (
+    AIR,
+    FIRST,
+    NOISE,
+    NATIVE_VERSION,
+    native_table_id,
+    checked_cells,
+)
+from occupational_health.services.reporting.comparison import normalize
+from occupational_health.services.reporting.verified import MAIN
+from occupational_health.services.retrieval.local_reviews import (
+    binding_for,
+    bindings,
+    generate,
+    recover_noise,
+    registry,
+    scan_page,
+)
 from occupational_health.services.retrieval.table_corrections import _decode, correction
 from occupational_health.services.retrieval.table_updates import (
     binding_digest,
@@ -34,7 +54,13 @@ from occupational_health.services.retrieval.table_updates import (
     public_base,
 )
 from occupational_health.services.retrieval.table_upgrade import inspect, run
-from occupational_health.workers.pipeline import point_payload, _embedding_text
+from occupational_health.workers.pipeline import _embedding_text, point_payload
+import native_grid
+import grading_grid
+from ops import qdrant, ready
+from release_library import sha
+from seed import sources
+from sqlalchemy import func, select
 
 
 def merge(folder, root, visible):
@@ -119,18 +145,18 @@ def bound(c, h, records, root):
             and row["text"] == c.raw_text
             and row["pages"] == [c.page_start, c.page_end]
         )
-    item = dict(
-        file_sha256=h,
-        table_id=c.table_id,
-        page_start=c.page_start,
-        page_end=c.page_end,
-        table_html=c.table_html,
-    )
+    item = {
+        "file_sha256": h,
+        "table_id": c.table_id,
+        "page_start": c.page_start,
+        "page_end": c.page_end,
+        "table_html": c.table_html,
+    }
     result, error = correction(item, root=root)
     return result is not None and not error
 
 
-def active_reviews(root):
+def active_reviews(root, *, spans=None):
     index = root / "reviewed_tables.json"
     if not index.is_file():
         return 0
@@ -158,6 +184,8 @@ def active_reviews(root):
                     continue
                 if bound(c, h, records, root):
                     passed.add(c.table_id)
+                    if spans is not None:
+                        spans[h].append((c.page_start, c.page_end))
     return len(passed)
 
 
@@ -189,97 +217,433 @@ def parent_for(tid, value, n):
     )
 
 
-def verified_missing_rows(pdf_path, recorded):
-    """Extract a missing registered limit row from its own grid, never a neighbour."""
-    from occupational_health.services.extraction.pdf_reader import layout
-    from occupational_health.services.reporting.checked_limits import AIR, checked_cells
-    from occupational_health.services.reporting.verified import MAIN
-    from uuid import NAMESPACE_URL
-    from release_library import sha
-
-    have = {
-        p for data in recorded for p in range(data["pages"][0], data["pages"][1] + 1)
+def _targets(digest):
+    """Only locators are used for extraction. Never source cell contents here."""
+    if digest == NOISE:
+        return {native_table_id(digest, 8, "表9"): ("noise_limit", 8)}
+    if digest not in (MAIN, FIRST):
+        return {}
+    return {
+        native_table_id(digest, row.page, row.serial): (key, row.page)
+        for key, row in AIR.items()
+        if (key == "benzene_limit") == (digest == FIRST)
     }
-    if sha(pdf_path) != MAIN:
+
+
+def _air_row(page, key):
+    """Locate a unique, complete PDF grid row and its own two-tier header."""
+    target = AIR[key]
+    grids = [t for t in page.find_tables() if len(t.columns) == 9 and len(t.rows) >= 3]
+    if len(grids) != 1:
+        return
+    table = grids[0]
+    x0, top, x1, _ = page.bbox
+    above = normalize(page.crop((x0, top, x1, table.bbox[1])).extract_text())
+    # An amendment can include several unrelated tables on a single page.
+    if key == "benzene_limit":
+        marker = re.search(r"第1号修改单.*第4\.1条(表1序号(\d+))的内容修改为:$", above)
+        if not marker or marker[2] != target.serial:
+            return
+        title = marker[1]
+    else:
+        marker = re.search(r"表1\(续\)$", above)
+        if not marker:
+            return
+        title = marker[0]
+    h1, h2, *body = table.extract()
+    if (
+        h1[5:7] != [None, None]
+        or h2[:4] + h2[7:] != [None] * 6
+        or not all(h1[:5] + h1[7:] + h2[4:7])
+        or normalize(h1[7]) != "临界不良健康效应"
+    ):
+        return
+    matches = [
+        (i, line)
+        for i, line in enumerate(body, 2)
+        if normalize(line[0] or "") == target.serial
+        or normalize(line[1] or "") == target.name
+    ]
+    if len(matches) != 1:
+        return
+    i, line = matches[0]
+    if not all(line) or any(len(v.split()) != 1 for v in line[4:7]):
+        return
+    # Confirm column assignments by rereading the individual cell rectangles.
+    # A border cutting through a glyph can disagree with the grid extractor.
+    for index, cells in ((0, h1), (1, h2), (i, line)):
+        for box, text in zip(table.rows[index].cells, cells, strict=True):
+            if box and normalize(page.crop(box).extract_text()) != normalize(text):
+                return
+    # Rejoin a wrapped CAS identifier and break only at printed separators.
+    # This preserves the source list and its shared single set of values.
+    row = [" ".join(v.split()) for v in line]
+    row[3] = re.sub(r"(?<=[;；])", "\n", "".join(line[3].split()))
+    first = (
+        [[normalize(v), 2, 1] for v in h1[:4]]
+        + [[normalize(h1[4]), 1, 3]]
+        + [[normalize(v), 2, 1] for v in h1[7:]]
+    )
+    second = [normalize(x) for x in h2[4:7]]
+    return {
+        "pages": [page.page_number] * 2,
+        "rows": [first, second, row],
+        "depth": 2,
+        "caption": title if key == "benzene_limit" else f"{title} 序号{row[0]}",
+        "note": "原件网格与单元格边界交叉核验。表注和适用条件须另核。",
+    }
+
+
+def _noise_table(text, page):
+    """Reconcile independent clause and table OCR, preserving the source caption."""
+    clean = normalize(text)
+    section = clean.partition("11.2.1")[2].partition("11.2.2")[0]
+    titles = list(re.finditer(r"(表9)[·.]*(工作场所噪声职业接触限值)", section))
+    if len(titles) != 1 or section.count("见表9") != 1:
+        return
+    title = titles[0]
+    data = recover_noise(
+        {
+            "caption": " ".join(title.groups()),
+            "pages": [page] * 2,
+            "depth": 1,
+            "note": "原件第11.2.1条正文与表9逐档交叉核验。脉冲噪声另核。",
+        },
+        text,
+    )
+    # The scan may clip the unit or the daily schedule. Allow a clipped
+    # fragment only if its legible part agrees with the independent clause.
+    header, marker, body = section[title.end() :].partition("备注")
+    if not marker or not header.startswith("接触时间接触限值"):
+        return
+    unit = header.removeprefix("接触时间接触限值").strip("[]")
+    if not unit.startswith("dB") or not "dB(A)".startswith(unit):
+        return
+    for schedule, value, note in data["rows"][1:]:
+        fragment, marker, body = body.partition(value + note)
+        expected = normalize(schedule)
+        allowed = {expected}
+        if "," in expected:
+            weekly, daily = expected.split(",")
+            # A right-hand cell border can cut off the daily duration. Retain
+            # the visible operator and require the independent clause above.
+            if daily.startswith("="):
+                allowed.add(weekly + ",")
+            allowed.add(weekly + "," + daily[0])
+            allowed.add(weekly + "," + daily[0] + "d")
+        if not marker or fragment not in allowed:
+            return
+    return data
+
+
+def _verified_grid(key, caption, html, text):
+    # Re-run the same HTML round trip as retrieval. In particular, ambiguous
+    # merged CAS/number cells can acquire a caution during canonicalization.
+    hit = checked_cells(key, text)
+    if not hit:
+        return False
+    rendered = rows_to_text(caption, canonical_rows(parse_html_table(html)))
+    return checked_cells(key, rendered) == hit
+
+
+def verified_missing_rows(pdf_path, recorded, *, digest=None, ocr=None):
+    """Recover only exact, independently verifiable rows on unreviewed pages."""
+    actual = sha(pdf_path)
+    targets = _targets(actual)
+    if not targets or (digest is not None and digest != actual):
         raise ValueError("限值表原件发生变化")
-    with layout(pdf_path) as pdf:
-        for key, row in AIR.items():
-            if key == "benzene_limit" or row.page in have:
+    missing = {
+        page: (tid, key)
+        for tid, (key, page) in targets.items()
+        if not any(row["pages"][0] <= page <= row["pages"][1] for row in recorded)
+    }
+    if not missing:
+        return
+    with layout(pdf_path, pages=sorted(missing)) as pdf:
+        for page in pdf.pages:
+            tid, key = missing[page.page_number]
+            try:
+                if actual == NOISE:
+                    text = (ocr or scan_page)(pdf_path, page.page_number)
+                    data = _noise_table(text, page.page_number)
+                else:
+                    data = _air_row(page, key)
+                if not data:
+                    continue
+                part = parent_for(tid, data, 0)
+                if _verified_grid(
+                    key, data["caption"], part["table_html"], part["text"]
+                ):
+                    yield tid, data
+            except (ValueError, IndexError, KeyError, TypeError, ApiError):
+                # Failed OCR or structural disagreement leaves the page pending.
                 continue
-            page = pdf.pages[row.page - 1]
-            if "表1（续）" not in "".join(page.extract_text().split()):
+
+
+def _native_chunks(db, doc, targets):
+    """Select only importer-created, active chunks for these deterministic ids."""
+    grouped = defaultdict(list)
+    for chunk in db.scalars(
+        select(Chunk).where(
+            Chunk.document_id == doc.id,
+            Chunk.version_id == doc.current_version_id,
+            Chunk.pipeline_revision == doc.active_pipeline_revision,
+            Chunk.table_id.in_(list(targets)),
+            Chunk.block_type == "table",
+            Chunk.index_visible.is_(True),
+            # Earlier releases used review-v1 for PDF-native rows as well.
+            Chunk.chunker_version.in_([NATIVE_VERSION, "review-v1"]),
+        )
+    ):
+        grouped[chunk.table_id].append(chunk)
+    return grouped
+
+
+def _active_native(chunks, key, page):
+    parents = [c for c in chunks if c.chunk_role == "parent"]
+    if len(parents) != 1 or any(
+        c.is_edited
+        or c.chunker_version != NATIVE_VERSION
+        or c.masking_revision
+        or c.page_start != page
+        or c.page_end != page
+        or hashlib.sha256(c.raw_text.encode()).hexdigest() != c.content_hash
+        for c in chunks
+    ):
+        return False
+    parent = parents[0]
+    return (
+        len(chunks) > 1
+        and all(
+            c.chunk_role == "child" and c.parent_chunk_id == str(parent.id)
+            for c in chunks
+            if c is not parent
+        )
+        and bool(parent.table_html)
+        and _verified_grid(
+            key, parent.section_title, parent.table_html, parent.masked_text
+        )
+    )
+
+
+def _original(root, digest):
+    path = (root / "objects" / digest[:2] / (digest + ".pdf")).resolve()
+    return path if root.resolve() in path.parents and path.is_file() else None
+
+
+def active_native(root):
+    """Count searchable PDF-derived evidence separately from registered reviews."""
+    registry_path = root / "installed_catalog.json"
+    if not registry_path.is_file():
+        return 0
+    managed = json.loads(registry_path.read_bytes())
+    passed = set()
+    with SessionLocal() as db:
+        for doc, _, file, _ in sources(db):
+            h = file.sha256
+            targets = _targets(h)
+            if not targets or managed.get(h) != str(doc.id) or doc.masking_revision:
                 continue
-            candidates = []
-            for table in page.find_tables():
-                if len(table.columns) != 9 or len(table.rows) < 3:
-                    continue
-                values = table.extract()
-                h1, h2 = values[:2]
-                if h1[5:7] != [None, None] or any(h2[:4] + h2[7:]):
-                    continue
-                if not all(h1[:5] + h1[7:] + h2[4:7]):
-                    continue
-                norm = lambda x: "".join(x.split()) if x else ""
-                first = (
-                    [[norm(v), 2, 1] for v in h1[:4]]
-                    + [[norm(h1[4]), 1, 3]]
-                    + [[norm(v), 2, 1] for v in h1[7:]]
-                )
-                second = [norm(x) for x in h2[4:7]]
-                for line in values[2:]:
-                    if (
-                        not all(line)
-                        or norm(line[0]) != row.serial
-                        or norm(line[1]) != row.name
-                    ):
-                        continue
-                    content = {
-                        "pages": [row.page, row.page],
-                        "rows": [first, second, [" ".join(v.split()) for v in line]],
-                        "depth": 2,
-                        "caption": f"表1（续） 序号{row.serial}",
-                        "note": "从本机原件表格网格提取的单行，表注和适用条件须另核。",
-                    }
-                    identifier = str(
-                        uuid5(NAMESPACE_URL, f"{MAIN}/{row.page}/{row.serial}")
-                    )
-                    parent = parent_for(identifier, content, 0)
-                    if checked_cells(key, parent["text"]):
-                        candidates.append((identifier, content))
-            if len(candidates) == 1:
-                yield candidates[0]
+            path = _original(root, h)
+            if path is None or sha(path) != h:
+                continue
+            for tid, chunks in _native_chunks(db, doc, targets).items():
+                if _active_native(chunks, *targets[tid]):
+                    passed.add(tid)
+    return len(passed)
+
+
+_GRID_MODULES = (native_grid, grading_grid)
+_GRID_SUPPORT = {h: m for m in _GRID_MODULES for h in m.DIGESTS}
+
+
+def _grid_rows(path, h):
+    """Re-read the pinned original. Never carry a cell over from a review."""
+    module = _GRID_SUPPORT[h]
+    candidates = module.targets(h)
+    identities = {k: native_table_id(h, p, k) for k, p in candidates.items()}
+    report = module.evidence(path, h)
+    fresh = {}
+    for item in report["items"]:
+        key = item["key"]
+        tid = identities[key]
+        if tid in fresh or item["pages"][0] != candidates[key]:
+            raise ValueError("自动核表序号或页码冲突")
+        fresh[tid] = item
+    return set(identities.values()), fresh, report["rejected"]
+
+
+def _all_children(expected, chunks):
+    config = get_settings()
+    children = build_children_from_parents(
+        [expected],
+        config.child_chunk_target_tokens,
+        config.child_chunk_max_tokens,
+        config.child_chunk_overlap_tokens,
+        sentence_level=config.child_sentence_level,
+    )
+    linked = sorted(
+        (c for c in chunks if c.chunk_role == "child"), key=lambda c: c.ordinal
+    )
+    return len(linked) == len(children) and all(
+        c.raw_text == ref["text"] and c.page_offsets == ref["page_offsets"]
+        for c, ref in zip(linked, children, strict=True)
+    )
+
+
+def _intact_grid(chunks, tid, item):
+    parents = [c for c in chunks if c.chunk_role == "parent"]
+    if len(parents) != 1 or len(chunks) < 2:
+        return False
+    parent = parents[0]
+    expected = parent_for(tid, item, 0)
+    if (
+        parent.raw_text != expected["text"]
+        or parent.table_html != expected["table_html"]
+        or parent.section_title != item["caption"]
+        or (parent.page_offsets or {}).get("header_rows") != item["depth"]
+        or not _all_children(expected, chunks)
+    ):
+        return False
+    return all(
+        c.table_id == tid
+        and c.chunker_version == NATIVE_VERSION
+        and not c.is_edited
+        and not c.masking_revision
+        and [c.page_start, c.page_end] == item["pages"]
+        and c.masked_text == mask_text(c.raw_text)[0]
+        and hashlib.sha256(c.raw_text.encode()).hexdigest() == c.content_hash
+        and (
+            c is parent
+            or c.chunk_role == "child"
+            and c.parent_chunk_id == str(parent.id)
+        )
+        for c in chunks
+    )
+
+
+def active_grids(root, *, reviewed_spans=None):
+    """Count only searchable, internally linked evidence whose parent matches the PDF."""
+    result = {
+        "serials": 0,
+        "grading": 0,
+        "rejected": [],
+        "unlinked": 0,
+        "superseded": 0,
+    }
+    registry_path = root / "installed_catalog.json"
+    if not registry_path.is_file():
+        return result
+    managed = json.loads(registry_path.read_bytes())
+    with SessionLocal() as db:
+        for doc, _, file, _ in sources(db):
+            h = file.sha256
+            module = _GRID_SUPPORT.get(h)
+            if not module or managed.get(h) != str(doc.id) or doc.masking_revision:
+                continue
+            path = _original(root, h)
+            if path is None or sha(path) != h:
+                continue
+            ids, fresh, rejected = _grid_rows(path, h)
+            result["rejected"].extend(dict(x, digest=h) for x in rejected)
+            visible = _native_chunks(db, doc, ids)
+            for tid, item in fresh.items():
+                start, end = item["pages"]
+                if any(
+                    a <= end and start <= b
+                    for a, b in (reviewed_spans or {}).get(h, ())
+                ):
+                    result["superseded"] += 1
+                elif _intact_grid(visible.get(tid, []), tid, item):
+                    result["serials" if module is native_grid else "grading"] += 1
+                else:
+                    result["unlinked"] += 1
+    return result
+
+
+def _grid_changes(db, root, doc, h, reviews, retired):
+    if h not in _GRID_SUPPORT or (path := _original(root, h)) is None:
+        return {}
+    ids, fresh, _ = _grid_rows(path, h)
+    # A verified human review has priority on any overlapping page, including
+    # continuation pages. A known target that now fails verification is retired.
+    for tid, item in list(fresh.items()):
+        a, b = item["pages"]
+        if any(x["pages"][0] <= b and a <= x["pages"][1] for _, x in reviews):
+            fresh.pop(tid)
+    for tid, chunks in _native_chunks(db, doc, ids).items():
+        if tid in fresh and _intact_grid(chunks, tid, fresh[tid]):
+            fresh.pop(tid)
+            continue
+        for chunk in chunks:
+            chunk.index_visible = False
+            if chunk.chunk_role == "child":
+                retired.add(str(chunk.id))
+    return fresh
+
+
+def _native_changes(db, root, doc, h, reviews, retired):
+    """Skip complete evidence on replay. A later signed review takes precedence."""
+    targets = _targets(h)
+    if not targets or (path := _original(root, h)) is None:
+        return {}
+    existing = _native_chunks(db, doc, targets)
+    records = [value for _, value in reviews]
+    valid = set()
+    for tid, chunks in existing.items():
+        key, page = targets[tid]
+        if _active_native(chunks, key, page):
+            valid.add(tid)
+            records.append({"pages": [page, page]})
+    fresh = dict(verified_missing_rows(path, records, digest=h))
+    for tid, chunks in existing.items():
+        _, page = targets[tid]
+        if tid not in valid or any(
+            r["pages"][0] <= page <= r["pages"][1] for _, r in reviews
+        ):
+            # Preserve historical rows. The caller is operating on the isolated
+            # generation, and applies the same visibility changes to Qdrant.
+            for chunk in chunks:
+                chunk.index_visible = False
+                if chunk.chunk_role == "child":
+                    retired.add(str(chunk.id))
+    return fresh
 
 
 def attach(root, entries, managed):
     """Append missing parents only on importer-owned copies. Leave user edits in place."""
     config = get_settings()
     by_file = defaultdict(list)
-    for tid, entry, signature in bindings(entries):
+    for tid, entry, signature in bindings(entries) if entries else ():
         key = entry["key"]
         if key in entries and entries[key]["checksum"] == signature:
             by_file[key[:64]].append((tid, entries[key]["data"]))
-    # PDF-native rows outside the correction registry are tracked separately.
-    # Never count them as any of the 124 reviewed records.
-    from occupational_health.services.reporting.verified import MAIN
-
-    native = set()
-    if MAIN in managed and MAIN in by_file:
-        path = root / "objects" / MAIN[:2] / (MAIN + ".pdf")
-        if path.is_file():
-            for ident, content in verified_missing_rows(
-                path, [entry[1] for entry in by_file[MAIN]]
-            ):
-                native.add(ident)
-                by_file[MAIN].append((ident, content))
-    if not by_file:
-        return
+    retired = set()
     with SessionLocal.begin() as db:
         pending = []
         for doc, version, file, _ in sources(db):
             h = file.sha256
-            if h not in by_file or managed.get(h) != str(doc.id):
+            if managed.get(h) != str(doc.id) or (
+                h not in by_file and not _targets(h) and h not in _GRID_SUPPORT
+            ):
                 continue
-            parents = current_parents(db, doc)
+            where = (
+                Chunk.version_id == version.id,
+                Chunk.pipeline_revision == doc.active_pipeline_revision,
+            )
+            if doc.masking_revision or db.scalar(
+                select(Chunk.id)
+                .where(
+                    *where, Chunk.is_edited.is_(True) | (Chunk.masking_revision != 0)
+                )
+                .limit(1)
+            ):
+                continue
+            native = _native_changes(db, root, doc, h, by_file[h], retired)
+            native.update(_grid_changes(db, root, doc, h, by_file[h], retired))
+            if not by_file[h] and not native:
+                continue
+            parents = current_parents(db, doc) if by_file[h] else []
             linked = set(
                 db.scalars(
                     select(Chunk.parent_chunk_id).where(
@@ -297,23 +661,9 @@ def attach(root, entries, managed):
                 if (c.chunk_role != "parent" or str(c.id) in linked)
                 and bound(c, h, entries, root)
             }
-            where = (
-                Chunk.version_id == version.id,
-                Chunk.pipeline_revision == doc.active_pipeline_revision,
-            )
-            if native and h == MAIN:
-                present.update(
-                    db.scalars(
-                        select(Chunk.table_id).where(*where, Chunk.table_id.in_(native))
-                    )
-                )
-            if db.scalar(
-                select(Chunk.id).where(*where, Chunk.is_edited.is_(True)).limit(1)
-            ):
-                continue
             start = (db.scalar(select(func.max(Chunk.ordinal)).where(*where)) or 0) + 1
             parents = []
-            for tid, value in by_file[h]:
+            for tid, value in [*by_file[h], *native.items()]:
                 if tid in present:
                     continue
                 if value["pages"][1] > file.page_count:
@@ -345,7 +695,10 @@ def attach(root, entries, managed):
             ]
             for part in [*parents, *children]:
                 ordinal = part["ordinal"]
-                cid = uuid5(doc.active_pipeline_revision, "review-v1:" + str(ordinal))
+                revision = (
+                    NATIVE_VERSION if part.get("table_id") in native else "review-v1"
+                )
+                cid = uuid5(doc.active_pipeline_revision, f"{revision}:{ordinal}")
                 ids[ordinal] = cid
                 masked = mask_text(part["text"])[0]
                 is_parent = part["chunk_role"] == "parent"
@@ -354,7 +707,7 @@ def attach(root, entries, managed):
                     document_id=doc.id,
                     version_id=version.id,
                     pipeline_revision=doc.active_pipeline_revision,
-                    chunker_version="review-v1",
+                    chunker_version=revision,
                     ordinal=ordinal,
                     page_start=part["page_start"],
                     page_end=part["page_end"],
@@ -368,6 +721,7 @@ def attach(root, entries, managed):
                         }
                     ),
                     block_type=part["block_type"],
+                    table_header=part.get("table_header"),
                     table_id=part.get("table_id"),
                     source_table_id=part.get("table_id"),
                     section_title=part.get("section_title"),
@@ -387,12 +741,18 @@ def attach(root, entries, managed):
                 db.add(chunk)
                 if not is_parent:
                     pending.append((chunk, doc, tags))
-        if not pending:
-            return
+        if not pending and not retired:
+            return 0
         db.flush()
         client = qdrant()
         try:
             ready(client)
+            if retired:
+                client.set_payload(
+                    COLLECTION, {"index_visible": False}, sorted(retired), wait=True
+                )
+            if not pending:
+                return len(retired)
             indexer = QdrantIndexer(client)
             with EmbeddingClient(
                 config.embedding_url, config.embedding_timeout_seconds
@@ -411,12 +771,13 @@ def attach(root, entries, managed):
                         payload = point_payload(c, d, t)
                         payload["index_visible"] = True
                         points.append(
-                            dict(
-                                id=str(c.id),
-                                vector={"masked_dense": vector},
-                                payload=payload,
-                            )
+                            {
+                                "id": str(c.id),
+                                "vector": {"masked_dense": vector},
+                                "payload": payload,
+                            }
                         )
                     indexer.upsert(points)
         finally:
             client.close()
+    return len(retired)

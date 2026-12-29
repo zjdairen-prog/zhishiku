@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import http.client
 import json
 import os
@@ -11,15 +13,32 @@ import shutil
 import tempfile
 import time
 import zipfile
+import zlib
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from official_web import WEB_SOURCES, extract as extract_web
+
+WEB_URLS = frozenset(info[0] for info in WEB_SOURCES.values())
+LEGACY_FIELDS = ("sha256", "size", "title", "issued", "effective", "status", "suffix")
+
+
+def verified_web(row):
+    return (
+        WEB_SOURCES.get(row.get("id"))
+        == (row.get("url"), row.get("transport"), row.get("sha256"))
+        and row.get("suffix") == ".md"
+    )
+
+
 ORDER = "f1f0151530922fe8e57d22a270a9fd41642d84cd40a83144f918f218540125c2"
 APPROVED = frozenset({ORDER})
 LIMIT = 128 * 1024 * 1024
 FETCH_HOSTS = {
+    "rsj.wuhan.gov.cn",
+    "www.gjxfj.gov.cn",
     "niohp.chinacdc.cn",
     "www.chinacdc.cn",
     "www.niohp.net.cn",
@@ -69,7 +88,11 @@ def safe_url(url, *, download=False):
     ):
         return False
     if download:
-        return host in FETCH_HOSTS and parts.path.lower().endswith((".pdf", ".zip"))
+        if host in ("rsj.wuhan.gov.cn", "www.gjxfj.gov.cn"):
+            return url in WEB_URLS
+        return url in WEB_URLS or (
+            host in FETCH_HOSTS and parts.path.lower().endswith((".pdf", ".zip"))
+        )
     return (
         host in FETCH_HOSTS
         or host.endswith((".gov.cn", ".chinacdc.cn", ".npc.gov.cn"))
@@ -96,10 +119,36 @@ def eligibility(row):
     return hashlib.sha256(raw.encode("utf8")).hexdigest()
 
 
+def valid_alternate(row, rights):
+    entry = rights.get("alternate")
+    if entry is None:
+        return True
+    return (
+        isinstance(entry, dict)
+        and row["transport"] == row["sha256"] == entry.get("sha256")
+        and row["size"] == row["bytes"] == entry.get("size")
+        and safe_url(entry.get("url", ""), download=True)
+        and urlsplit(entry["url"]).hostname == "www.nhc.gov.cn"
+        and entry["url"].lower().endswith(".pdf")
+        and entry["url"] in row["references"]
+        and entry["url"] != row["url"]
+        and rights.get("alternate_terms") in row["basis"]
+        and rights.get("alternate_binding")
+        == eligibility(dict(row, url=entry["url"], referrer=None))
+    )
+
+
 def reviewed(row):
     rights = row.get("permission") or {}
     return (
         row["mode"] == "online"
+        and (
+            verified_web(row)
+            if row.get("url") in WEB_URLS or row.get("suffix") == ".md"
+            else True
+        )
+        and valid_alternate(row, rights)
+        and not rights.get("limited_use_pages")
         and rights.get("condition") == "confirm_existing_rights"
         and rights.get("binding") == eligibility(row)
         and rights.get("extractable") is True
@@ -144,13 +193,25 @@ def host_rules(url):
 
 
 class DownloadSession:
-    def __init__(self):
+    def __init__(self, log=None):
+        self.locks = {host: threading.Lock() for host in FETCH_HOSTS}
+        self.log = log
         self.rules = {}
         self.paused = {}
         self.last = {}
         self.errors = {}
 
     def check(self, row):
+        check(safe_url(row["url"], download=True), "来源不合规")
+        host = urlsplit(row["url"]).hostname
+        with self.locks[host]:
+            try:
+                self._reserve(row)
+            except SitePaused as exc:
+                self.paused[host] = str(exc)
+                raise
+
+    def _reserve(self, row):
         url = row["url"]
         check(safe_url(url, download=True), "来源不合规")
         site = urlsplit(url).hostname
@@ -162,7 +223,7 @@ class DownloadSession:
         check(rules.can_fetch(CLIENT_ID, url), "网站规则未允许获取此路径")
         rate = rules.request_rate(CLIENT_ID)
         delay = max(
-            1,
+            1.4,
             rules.crawl_delay(CLIENT_ID) or 0,
             rate.seconds / max(1, rate.requests) if rate else 0,
         )
@@ -173,7 +234,17 @@ class DownloadSession:
             time.sleep(wait)
         self.last[site] = time.monotonic()
 
+    def succeeded(self, row):
+        site = urlsplit(row["url"]).hostname
+        with self.locks[site]:
+            self.errors[site] = 0
+
     def error(self, row, exc):
+        site = urlsplit(row["url"]).hostname
+        with self.locks[site]:
+            return self._error(row, exc)
+
+    def _error(self, row, exc):
         site = urlsplit(row["url"]).hostname
         self.errors[site] = self.errors.get(site, 0) + 1
         if isinstance(exc, SitePaused):
@@ -208,6 +279,51 @@ EDITION_PAIRS = {
         487,
         "GB 39800.1-2020",
     ),
+    "3973e7fea9990f19f56ecba61fd6934505f3f1dd9b040300002ab910b16d5ed0": (
+        "18cb77545a32d5bf9893cd136b10fa6ff7b9f71d638660e27c67cab6b659d21b",
+        53,
+        "GB 23466-2025",
+    ),
+    "cd4d39e3aeff171e66fbd39b312fda68c48baff2f91c6f18502925cecbd2e203": (
+        "5f5614d874ccc1bf83d5c04e9f56f9db927477637bcb17cee439158f8a560882",
+        139,
+        "国家卫生健康委令第5号（2020年）",
+    ),
+    "223c92026df69e9a390c82a0e44499f48cec12a5af23d9fcea532b398d69e6cf": (
+        "060cd505e46dee33528556d7c6c28649e4a4814d67d7b16d8aa1b723a8ca814e",
+        162,
+        "安监总安健〔2012〕89号",
+    ),
+    "3b8be1310ecf83d54faf7006ef6f58a0362e8ca5dba9ae24b599428c49d2af64": (
+        "a772712c6de7a1676f90e0ca23d3c3222b6148958fbedbbdfa65daba6c6f3b82",
+        185,
+        "国家卫生计生委令第5号（2015年，2019年国家卫生健康委令第2号修订）",
+    ),
+    "be3ecca19c6ca10cd37f380b422142f826f2087999bd32cc4bbb5b2eaa84ee96": (
+        "9ac44c1173b17e1888489ae71061053e305f512f43056163fdb693ef9d5322c8",
+        293,
+        "KA/T 1189-2020",
+    ),
+    "6690c4cf39fa967c9b87fc74381a8b9c9a34829d917a13590acb70be277dad30": (
+        "83408fcc417ef5ff03b8423abecf47cb3b0cd98e97195200c9a054e6bb42a94a",
+        339,
+        "GB 29512-2025",
+    ),
+    "77614276150a92da038b05f0a5fbfd98c9421d1256f34ae15b52d62b8dddc4f2": (
+        "8ea4c9134ea001dba55c004ad238dc616222e233fc7da5c4a19634641a8a810f",
+        409,
+        "KA/T 1188-2020",
+    ),
+    "d62011107aa17f5682468609c7794f3a524c000fc8dd2a57ba85a887e1923b3f": (
+        "94ec92aa9023532b4fe12a21b7fca3257baaf63d9ed47b91b48e294aa851cb66",
+        488,
+        "国家安全监管总局令第73号（2015年）",
+    ),
+    "90d5fd2fb6dca799aa7855d9f51e1ffa30b466e0e36ab556a278e4c8b7134faa": (
+        "95cc47cdd4ae807a8ce72df5ee7f623a245196d74258f5f864c8b7d54b444d8a",
+        542,
+        "中华人民共和国主席令第24号（2018年第四次修正）",
+    ),
 }
 PRIVATE_GB = frozenset(
     h
@@ -229,7 +345,8 @@ def choices(rows):
             old = {
                 k: v
                 for k, v in r.items()
-                if k not in {"url", "referrer", "transport", "bytes", "legacy"}
+                if k
+                not in {"url", "referrer", "transport", "bytes", "legacy", "permission"}
             }
             yield {**old, **r["legacy"], "mode": "manual"}
 
@@ -268,13 +385,14 @@ def validate(data):
         if row.get("legacy"):
             old = row["legacy"]
             check(
-                set(old) == {"sha256", "size", "title", "issued", "effective", "status"}
+                set(old) in (set(LEGACY_FIELDS), set(LEGACY_FIELDS) - {"suffix"})
+                and old.get("suffix", ".pdf") == (".md" if i == 185 else ".pdf")
                 and (
                     mode == "online"
                     or (mode == "manual" and i == 49)
                     or (mode == "licensed" and i == 487)
                 )
-                and row["suffix"] == ".pdf"
+                and row["suffix"] == (".md" if i in WEB_SOURCES else ".pdf")
                 and 0 < old["size"] <= LIMIT
                 and old["sha256"] not in aliases
                 and EDITION_PAIRS.get(h) == (old["sha256"], i, row["number"]),
@@ -298,11 +416,19 @@ def validate(data):
             )
         if mode == "online":
             check(
-                row["suffix"] == ".pdf"
+                (
+                    verified_web(row)
+                    if i in WEB_SOURCES or row["url"] in WEB_URLS
+                    else (
+                        row["suffix"] == ".pdf"
+                        and (
+                            row["url"].lower().endswith(".zip") or row["transport"] == h
+                        )
+                    )
+                )
                 and safe_url(row["url"], download=True)
                 and row["url"] in row["references"]
                 and row["status"] != "excluded"
-                and (row["url"].lower().endswith(".zip") or row["transport"] == h)
                 and is_sha(row["transport"])
                 and 0 < row["bytes"] <= LIMIT,
                 "下载来源不合规",
@@ -358,6 +484,24 @@ def public_path(bundle, row):
     return path
 
 
+def _government_body(response, size):
+    """Handle a server that sends gzip even on a request for identity coding."""
+    coding = response.headers.get("Content-Encoding", "identity").strip().lower()
+    check(coding in ("identity", "gzip"), "法规网页传输编码不支持")
+    check(response.status == 200, "法规网页须完整接收")
+    body = response.read(size + 2049)
+    if coding == "gzip":
+        check(len(body) <= size + 2048, "法规网页压缩数据过大")
+        decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            body = decoder.decompress(body, size + 1)
+        except zlib.error as exc:
+            raise ValueError("法规网页压缩数据损坏") from exc
+        check(decoder.eof and not decoder.unused_data, "法规网页压缩流异常")
+    check(len(body) == size, "法规网页长度不符")
+    return body
+
+
 def obtain(cache, row, opener, session=None):
     check(
         row.get("id") != 487
@@ -381,7 +525,8 @@ def obtain(cache, row, opener, session=None):
     tmp = cache / (digest + ".part")
     check(not tmp.is_symlink() and not target.is_symlink(), "缓存目录包含链接")
     for trial in range(3):
-        offset = tmp.stat().st_size if tmp.exists() else 0
+        # Encoded HTTP byte offsets are not offsets in the decoded webpage.
+        offset = tmp.stat().st_size if tmp.exists() and not verified_web(row) else 0
         if offset >= size:
             if offset == size and sha(tmp) == digest:
                 break
@@ -399,8 +544,16 @@ def obtain(cache, row, opener, session=None):
         try:
             if session:
                 session.check(row)
-            with opener.open(req, timeout=35) as response:
-                if "html" in response.headers.get("Content-Type", "").lower():
+            if session and session.log:
+                session.log(
+                    f"#{row['id']} {row['number']}，第 {trial + 1} 次连接，已接收 {offset / 1048576:.1f} MiB"
+                )
+            with opener.open(req, timeout=65) as response:
+                if verified_web(row):
+                    check(response.geturl() == url, "法规网页不允许跳转")
+                    tmp.write_bytes(_government_body(response, size))
+                    break
+                elif "html" in response.headers.get("Content-Type", "").lower():
                     raise SitePaused("官网要求人工访问，请查看官方入口")
                 check(safe_url(response.geturl(), download=True), "非官方链接")
                 if response.status == 206:
@@ -413,9 +566,15 @@ def obtain(cache, row, opener, session=None):
                     check(response.status == 200, "官网暂不可用")
                     offset = 0
                 with tmp.open("ab" if offset else "wb") as f:
-                    while chunk := response.read(128 * 1024):
+                    next_notice = time.monotonic() + 15
+                    while chunk := response.read(64 * 1024):
                         check(f.tell() + len(chunk) <= size, "官网文件大小已变化")
                         f.write(chunk)
+                        if session and session.log and time.monotonic() >= next_notice:
+                            session.log(
+                                f"#{row['id']} {f.tell() / 1048576:.1f}/{size / 1048576:.1f} MiB（{100 * f.tell() / size:.0f}%）"
+                            )
+                            next_notice = time.monotonic() + 15
             if tmp.stat().st_size == size:
                 break
         except HTTPError as exc:
@@ -440,6 +599,8 @@ def obtain(cache, row, opener, session=None):
 def resolve_pdf(cache, row, opener, session=None):
     h = row["sha256"]
     check(is_sha(h), "原件指纹异常")
+    if row.get("url") in WEB_URLS or row.get("suffix") == ".md":
+        check(verified_web(row), "法规网页绑定不符")
     target = cache / h
     check(
         not target.is_symlink() and target.resolve().parent == cache.resolve(),
@@ -455,6 +616,16 @@ def resolve_pdf(cache, row, opener, session=None):
     path = obtain(cache, row, opener, session)
     if row["transport"] == h:
         return path
+    if verified_web(row):
+        body = extract_web(row["id"], path.read_bytes())
+        check(
+            len(body) == row["size"] and hashlib.sha256(body).hexdigest() == h,
+            "法规网页正文发生变化",
+        )
+        with tempfile.NamedTemporaryFile(dir=cache, delete=False) as fresh:
+            fresh.write(body)
+        os.replace(fresh.name, target)
+        return target
     # ZIP attachments may contain multiple standards. Select by size and hash only.
     with zipfile.ZipFile(path) as z:
         members = z.infolist()
@@ -498,6 +669,106 @@ def local_files(folder, rows):
     return found
 
 
+def _transfer(cache, row, opener, session, log):
+    """Only a separately approved, byte-identical alternative can follow a technical failure."""
+    if session is None:
+        return resolve_pdf(cache, row, opener)
+    try:
+        path = resolve_pdf(cache, row, opener, session)
+    except (OSError, http.client.HTTPException) as exc:
+        alt = (row.get("permission") or {}).get("alternate")
+        if not alt or (
+            isinstance(exc, HTTPError)
+            and exc.code not in (404, 408, 410, 500, 502, 503, 504)
+        ):
+            raise
+        if isinstance(exc, (PermissionError, FileNotFoundError)):
+            raise
+        check(reviewed(row), "备用来源核查记录不符")
+        backup = dict(row, url=alt["url"])
+        backup.pop("referrer", None)
+        log(
+            f"#{row['id']} 主站暂不可用，核对已确认的同指纹备用来源 {urlsplit(backup['url']).hostname}"
+        )
+        try:
+            path = resolve_pdf(cache, backup, opener, session)
+        except SitePaused as denied:
+            session.error(backup, denied)
+            raise ValueError("备用来源暂停，需另核官网") from denied
+    session.succeeded(row)
+    return path
+
+
+def _batch(rows, cache, opener, session, log):
+    """Keep one writer per transfer. The final import order matches the catalog."""
+    jobs = {}
+    for row in rows:
+        jobs.setdefault(row["transport"], []).append(row)
+
+    def group(items):
+        outputs = {}
+        failed = {}
+        failure = None
+        for r in items:
+            h = r["sha256"]
+            if failure is not None:
+                failed[h] = failure
+                continue
+            try:
+                outputs[h] = _transfer(cache, r, opener, session, log)
+            except (
+                OSError,
+                http.client.HTTPException,
+                ValueError,
+                zipfile.BadZipFile,
+                RuntimeError,
+            ) as exc:
+                failure = session.error(r, exc) if session else type(exc).__name__
+                failed[h] = failure
+                log(f"#{r['id']} {failure}，未写入。请核查官网或重试。")
+        return outputs, failed
+
+    completed = {}
+    failures = {}
+
+    def add(result):
+        ok, bad = result
+        completed.update(ok)
+        failures.update(bad)
+        log(
+            f"官网核对 {len(completed) + len(failures)}/{len(rows)}，成功 {len(completed)}，失败 {len(failures)}"
+        )
+
+    if session and len(jobs) >= 5:
+        with ThreadPoolExecutor(
+            max_workers=4, thread_name_prefix="ohkb-official"
+        ) as executor:
+            for future in as_completed(
+                [executor.submit(group, items) for items in jobs.values()]
+            ):
+                add(future.result())
+    else:
+        for items in jobs.values():
+            add(group(items))
+    # Erase only verified whole ZIPs, not partial downloads needed for resume.
+    if session:
+        for digest, items in jobs.items():
+            if digest == items[0]["sha256"]:
+                continue
+            file = cache / digest
+            if (
+                is_sha(digest)
+                and not file.is_symlink()
+                and file.is_file()
+                and sha(file) == digest
+            ):
+                file.unlink()
+    return (
+        {r["sha256"]: completed[r["sha256"]] for r in rows if r["sha256"] in completed},
+        failures,
+    )
+
+
 def stage(
     bundle,
     home,
@@ -534,12 +805,15 @@ def stage(
     redirects = OfficialRedirects()
     redirects.strict = gated
     opener = build_opener(redirects)
-    session = DownloadSession() if gated and online else None
+    log_lock = threading.Lock()
+
+    def say(message):
+        with log_lock:
+            log(message)
+
+    session = DownloadSession(say) if gated and online else None
     prepared = {}
-    failed = {}
-    downloads = 0
-    unavailable = {}
-    archives = set()
+    jobs = []
     for r in sorted(selected, key=lambda x: x["mode"] != "bundle"):
         h = r["sha256"]
         if r["mode"] == "bundle":
@@ -562,43 +836,10 @@ def stage(
         if previous in found:
             prepared[previous] = found[previous]
             continue
-        if r["mode"] != "online" or not online or (limit and downloads >= limit):
-            continue
-        downloads += 1
-        if r["transport"] in unavailable:
-            failed[h] = unavailable[r["transport"]]
-            continue
-        log(f"核对官网附件 {downloads} · #{r['id']} {r['number']}")
-        try:
-            if session and h != r["transport"]:
-                archives.add(r["transport"])
-            prepared[h] = (
-                resolve_pdf(cache, r, opener, session)
-                if session
-                else resolve_pdf(cache, r, opener)
-            )
-            if session:
-                session.errors[urlsplit(r["url"]).hostname] = 0
-        except (
-            OSError,
-            http.client.HTTPException,
-            ValueError,
-            zipfile.BadZipFile,
-            RuntimeError,
-        ) as exc:
-            detail = session.error(r, exc) if session else type(exc).__name__
-            unavailable[r["transport"]] = detail
-            failed[h] = detail
-            log(f"#{r['id']} {detail}，未写入。请核查官网或重试。")
-    for digest in archives:
-        file = cache / digest
-        if (
-            is_sha(digest)
-            and not file.is_symlink()
-            and file.is_file()
-            and sha(file) == digest
-        ):
-            file.unlink()
+        if r["mode"] == "online" and online and (not limit or len(jobs) < limit):
+            jobs.append(r)
+    ok, failed = _batch(jobs, cache, opener, session, say)
+    prepared.update(ok)
     return prepared, failed
 
 
@@ -707,6 +948,8 @@ def report(data, state, failures=None):
         points=state["points"],
         reviews=state["reviews"],
         bound_reviews=state.get("bound_reviews", 0),
+        native_tables=state.get("native_tables", 0),
+        grids=state.get("grids", {}),
         expected_points=data["points"],
         expected_reviews=data["reviews"],
         status=statuses,

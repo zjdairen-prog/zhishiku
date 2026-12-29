@@ -31,6 +31,7 @@ COPY backend/alembic/ ./alembic/
 COPY backend/alembic.ini LICENSE ./
 COPY deploy/scripts/bootstrap_admin.py deploy/scripts/check_index_alignment.py ./tools/
 COPY deploy/release/repair_extraction.py deploy/release/ocr_fixes.json ./tools/
+COPY deploy/release/official_web.py deploy/release/native_grid.py deploy/release/grading_grid.py ./tools/
 COPY deploy/release/apply_reviews.py deploy/release/sync_library.py deploy/release/release_library.py ./tools/
 COPY deploy/release/ops.py deploy/release/cold.py deploy/release/seed.py ./tools/
 ENV PYTHONPATH=/opt/oh/src

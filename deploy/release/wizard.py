@@ -134,6 +134,9 @@ def confirm_acquisition(win, candidates, limit, retry=False):
     for key, row in candidates:
         source = urlsplit(row["url"])
         host = source.hostname
+        alternate = (row.get("permission") or {}).get("alternate")
+        if alternate:
+            host += " 和 " + urlsplit(alternate["url"]).hostname + "（备用）"
         if source.path.lower().endswith(".zip"):
             host = f"{host}（整包 ZIP）"
         listing.insert(
@@ -706,7 +709,8 @@ class Wizard:
                 else ""
             )
             self.coverage.set(
-                f"可检索  {self.stats['searchable']} / {self.stats['total']} · 官网异件 {len(self.stats.get('variants', []))}     ·     已关联校订  {self.stats.get('bound_reviews', '待核')} / {self.stats['expected_reviews']}"
+                f"可检索  {self.stats['searchable']} / {self.stats['total']} · 官网异件 {len(self.stats.get('variants', []))}     ·     人工校订 {self.stats.get('bound_reviews', '待核')} / {self.stats['expected_reviews']} · 核表 {self.stats.get('native_tables', '待核')}"
+                f" · 限值序号 {self.stats.get('grids', {}).get('serials', 0)} · 分级表 {self.stats.get('grids', {}).get('grading', 0)}"
                 + failure_note
             )
         else:

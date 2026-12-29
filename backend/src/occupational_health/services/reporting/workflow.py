@@ -8,7 +8,14 @@ from occupational_health.api.schemas.evaluation import PrepareRequest, Project
 from occupational_health.core.errors import ApiError
 from occupational_health.services.extraction.table_html import TableCell, expand_rows
 from occupational_health.services.reporting.assessment import assessment
-from occupational_health.services.reporting.checked_limits import AIR, RECHECK, check_limit
+from occupational_health.services.reporting.checked_limits import (
+    AIR,
+    APPROVED_WARNINGS,
+    COMBINE,
+    RECHECK,
+    check_limit,
+    checked_cells,
+)
 from occupational_health.services.reporting.checked_sections import (
     ETHANOL,
     ETHANOL_NOTE,
@@ -193,6 +200,18 @@ def topic_issues(item: dict, text: str) -> list[str]:
         r"不适用|不包括|除外|不宜采用|不得用于|不用于", re.sub(r"\s+", "", text)
     ):
         return ["条文含排除或限制条件，须核对适用对象和例外"]
+    if key == "auxiliary_rooms":
+        # A list of winter temperatures names the rooms but does not tell the
+        # evaluator which rooms are required at a particular workplace.
+        body = re.sub(r"\s+", "", text)
+        room = r"(?:辅助用室|更[/、]?存衣室|更衣室|存衣室|浴室|盥洗室|厕所)"
+        if not re.search(room, body) or not re.search(
+            r"卫生特征|最大班|按.{0,6}人数|每.{1,5}人|"
+            rf"(?:设置|配备|应设|宜设|须设|可设)[^。；]{{0,8}}{room}|"
+            rf"{room}(?:的设置|包括|可由|应分|宜分|应按|宜按)",
+            body,
+        ):
+            return ["未定位辅助用室设置依据，须按车间卫生特征和人数另核"]
     if item.get("analyte") and re.search(r"共存物|干扰物|干扰.{0,6}测定", text):
         return ["目标物质可能仅作为共存物或干扰物出现，须核对方法适用范围"]
     if item.get("analyte") and not re.search(
@@ -221,7 +240,6 @@ def topic_issues(item: dict, text: str) -> list[str]:
         ),
         "site_layout": ("总平面|总体布局|分区|风向|平面布置",),
         "building_hygiene": ("建筑|厂房|车间|采光|照明", "采光|照明|通风|间距|朝向"),
-        "auxiliary_rooms": ("辅助用室|更衣|存衣|浴室|盥洗|卫生特征",),
         "work_organization": ("劳动组织|工作制度|工作时间|定员|接触时间",),
         "occupational_management": (
             "职业卫生|用人单位|劳动者|职业病危害",
@@ -349,6 +367,60 @@ def _candidate(item: dict, hit: dict) -> dict:
     }
 
 
+def _native_candidate(item, retrieval, as_of, sources, filters):
+    """Recover an exact published row when broad ranking has hidden it."""
+    key = item["id"]
+    lookup = getattr(type(retrieval), "verified_table", None)
+    if (
+        not lookup
+        or key not in (*AIR, "noise_limit")
+        or not as_of
+        or item.get("medium") == "biological"
+    ):
+        return
+    if any(
+        s.get("kind") == "table"
+        and not (set(s["issues"]) - APPROVED_WARNINGS - {COMBINE})
+        and checked_cells(key, s["excerpt"])
+        for s in sources
+    ):
+        return
+    found = lookup(key, as_of)
+    if (
+        not found
+        or found.get("block_type") != "table"
+        or found.get("is_edited")
+        or found.get("needs_review")
+    ):
+        return
+    if filters.get("document_ids") and str(found.get("document_id")) not in {
+        str(x) for x in filters["document_ids"]
+    }:
+        return
+    issues = source_issues(item, found)
+    if set(issues) - {COMBINE} or not checked_cells(key, found.get("text", "")):
+        return
+    hit = dict(found, chunk_id=str(found["id"]), kind="table")
+    result = dict(
+        chunk_id=hit["chunk_id"],
+        document=hit["document_name"],
+        standard_no=hit.get("standard_no"),
+        referenced_standards=[],
+        pages=page_range(hit),
+        version_check=hit.get("version_check"),
+        correction=None,
+        kind="table",
+        excerpt=hit["text"],
+        issues=[*issues, *sorted(APPROVED_WARNINGS)],
+        related_documents=hit.get("related_documents") or [],
+        native_verification=True,
+    )
+    # Reopen through the normal independent digest, amendment and edition checks.
+    # Never replace a failed verification or infer a limit from extracted text alone.
+    if check_limit(item, result, as_of, getattr(type(retrieval), "checked_source", None)):
+        sources[:] = [result, *[s for s in sources if str(s["chunk_id"]) != hit["chunk_id"]]]
+
+
 def _research(item: dict, as_of: str, retrieval, principal) -> dict:
     if item.get("id") == "ppe":
         from occupational_health.services.standard_access import (
@@ -417,6 +489,8 @@ def _research(item: dict, as_of: str, retrieval, principal) -> dict:
             and any(standard_matches(n, s["standard_no"]) for n in item["standards"])
             and (not changes or any(c["standard_no"] == s["standard_no"] for c in changes))
         ]
+    if not (data["degraded"] or data.get("unmatched_queries") or data.get("deferred_queries")):
+        _native_candidate(item, retrieval, as_of, sources, filters)
     # Keep a relevant but unresolved table before an unrelated, clean passage.
     sources.sort(
         key=lambda s: (
@@ -425,6 +499,12 @@ def _research(item: dict, as_of: str, retrieval, principal) -> dict:
             and not any(standard_matches(n, s["standard_no"]) for n in item["standards"]),
             item["kind"] == "limit" and s["kind"] != "table",
             "未定位目标行" in s["issues"],
+            item["id"] in (*AIR, "noise_limit")
+            and not (
+                s["kind"] == "table"
+                and checked_cells(item["id"], s["excerpt"])
+                and not (set(s["issues"]) - APPROVED_WARNINGS - {COMBINE})
+            ),
             bool(changes) and not any(s["standard_no"] == c["standard_no"] for c in changes),
             bool(s["issues"]),
             item["id"] == "combined_exposure" and not s["excerpt"].startswith("A.3.2 "),

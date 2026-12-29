@@ -67,6 +67,15 @@ class RetrievalService:
         return read_published(digest, page, as_of, chunk_id=chunk_id)
 
     @staticmethod
+    def verified_table(key, as_of):
+        from occupational_health.services.reporting.checked_sections import read_published
+        from occupational_health.services.reporting.checked_limits import native_location
+        target=native_location(key)
+        if target is None:return None
+        digest,page,ident=target
+        return next(read_published(digest,page,as_of,native_id=ident),None)
+
+    @staticmethod
     def reopen_evidence(chunk_id,as_of):
         from uuid import UUID
 
