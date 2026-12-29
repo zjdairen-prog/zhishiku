@@ -96,6 +96,9 @@ echo [7/7] 启动文档处理 / 向量化 worker...
 start "oh-worker-watchdog" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0deploy\scripts\supervise.ps1" -Service worker
 start "oh-embedding-watchdog" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0deploy\scripts\supervise.ps1" -Service worker-embedding
 
+echo [MCP] 启动公网 MCP 隧道...
+start "oh-tunnel-watchdog" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0deploy\scripts\supervise.ps1" -Service tunnel
+
 echo.
 echo 打开浏览器...
 start "" "http://127.0.0.1:8000"
@@ -107,7 +110,7 @@ echo  访问地址 : http://127.0.0.1:8000
 echo  默认账号 : admin
 echo  默认密码 : admin123
 echo  日志目录 : var\log
-echo  运行状态 : API / 向量化 / worker 均由看门狗自动重启
+echo  运行状态 : API / 向量化 / worker / 公网 MCP 均由看门狗自动重启
 echo  停止方式 : 运行 停止项目.bat
 echo ============================================
 echo.

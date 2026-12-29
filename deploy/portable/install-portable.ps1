@@ -101,6 +101,9 @@ if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
     $InstallRoot = Join-Path $packageRoot 'installed'
 }
 $InstallRoot = [System.IO.Path]::GetFullPath($InstallRoot)
+if ((Test-Path -LiteralPath $InstallRoot) -and (Get-ChildItem -LiteralPath $InstallRoot -Force | Select-Object -First 1)) {
+    throw 'Private restore only. Use a new empty installation directory.'
+}
 
 $sourceDir = Join-Path $packageRoot 'source'
 $privateDir = Join-Path $packageRoot 'private'
@@ -130,6 +133,11 @@ if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
     Ensure-Command -Name cloudflared -WingetId 'Cloudflare.cloudflared'
 }
 
+$oldVolumes = & docker volume ls --format '{{.Name}}'
+if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect Docker volumes.' }
+if ($oldVolumes | Where-Object { $_ -match '^occupational-health_(postgres|redis|qdrant)-data$' }) {
+    throw 'Existing knowledge base detected. Refusing to overwrite data. Use the managed upgrade flow.'
+}
 Write-Step 'Copying source'
 Copy-Tree -From $sourceDir -To $InstallRoot
 
@@ -205,10 +213,9 @@ $pgDb = if ($deployEnv.ContainsKey('POSTGRES_DB')) { $deployEnv['POSTGRES_DB'] }
 $pgPassword = if ($deployEnv.ContainsKey('POSTGRES_PASSWORD')) { $deployEnv['POSTGRES_PASSWORD'] } else { '' }
 
 Write-Step 'Restoring PostgreSQL dump'
-$drop = "DROP DATABASE IF EXISTS `"$pgDb`" WITH (FORCE);"
-& docker @composeArgs exec -T -e "PGPASSWORD=$pgPassword" postgres psql -U $pgUser -d postgres -c $drop
-& docker @composeArgs exec -T -e "PGPASSWORD=$pgPassword" postgres psql -U $pgUser -d postgres -c "CREATE DATABASE `"$pgDb`";"
-Get-Content -LiteralPath (Join-Path $privateDir 'postgres.sql') -Raw -Encoding UTF8 | & docker @composeArgs exec -T -e "PGPASSWORD=$pgPassword" postgres psql -U $pgUser -d $pgDb -v ON_ERROR_STOP=1 -f -
+$count = & docker @composeArgs exec -T postgres psql -U $pgUser -d $pgDb -Atc "SELECT count(*) FROM pg_tables WHERE schemaname='public'"
+if ($LASTEXITCODE -ne 0 -or [string]$count -ne '0') { throw 'Target database is not empty. Restore aborted.' }
+Get-Content -LiteralPath (Join-Path $privateDir 'postgres.sql') -Raw -Encoding UTF8 | & docker @composeArgs exec -T postgres psql -U $pgUser -d $pgDb -v ON_ERROR_STOP=1 -f -
 if ($LASTEXITCODE -ne 0) { throw 'postgres restore failed' }
 
 Write-Step 'Restoring Qdrant snapshot'
@@ -223,8 +230,24 @@ if (-not $qdrantContainer) { throw 'qdrant container not found' }
 if ($LASTEXITCODE -ne 0) { throw 'qdrant snapshot copy failed' }
 $snapshotUri = 'file:///qdrant/snapshots/oh_chunks_v1.snapshot'
 $pythonExe = Join-Path $backendDir '.venv\Scripts\python.exe'
-$restoreCode = "from qdrant_client import QdrantClient; from qdrant_client.http import models; c=QdrantClient(url=r'$qdrantUrl', api_key=r'$qdrantKey');`nif not c.collection_exists('$collection'):`n    c.create_collection(collection_name='$collection', vectors_config={'masked_dense': models.VectorParams(size=1024, distance=models.Distance.COSINE)});`nc.recover_snapshot(collection_name='$collection', location=r'$snapshotUri', wait=True); print('QDRANT RESTORE OK')"
-& $pythonExe -c $restoreCode
+$env:OH_PRIVATE_RESTORE_URL = $qdrantUrl
+$env:OH_PRIVATE_RESTORE_KEY = $qdrantKey
+$restoreCode = @'
+import os
+from qdrant_client import QdrantClient, models
+c = QdrantClient(url=os.environ['OH_PRIVATE_RESTORE_URL'], api_key=os.environ['OH_PRIVATE_RESTORE_KEY'])
+if c.collection_exists('oh_chunks_v1'):
+    raise RuntimeError('Existing collection. Restore aborted.')
+c.recover_snapshot(collection_name='oh_chunks_v1', location='file:///qdrant/snapshots/oh_chunks_v1.snapshot',
+                   priority=models.SnapshotPriority.SNAPSHOT, wait=True)
+print('QDRANT RESTORE OK')
+'@
+try {
+    & $pythonExe -c $restoreCode
+} finally {
+    $env:OH_PRIVATE_RESTORE_URL = $null
+    $env:OH_PRIVATE_RESTORE_KEY = $null
+}
 if ($LASTEXITCODE -ne 0) { throw 'qdrant snapshot restore failed' }
 
 Write-Step 'Running migrations'

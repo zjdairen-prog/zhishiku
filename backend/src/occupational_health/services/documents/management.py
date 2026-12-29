@@ -55,18 +55,14 @@ class ManagementService:
             document.deleted_at = utcnow()
             # 待确认/执行中的任务一并取消，避免首页继续提醒确认已删除的文档。
             for job in db.scalars(
-                select(ProcessingJob).where(
-                    ProcessingJob.document_id == document.id
-                )
+                select(ProcessingJob).where(ProcessingJob.document_id == document.id)
             ):
                 if job.status not in TERMINAL:
                     job.status = JobStatus.CANCELLED
                     job.finished_at = utcnow()
             # 数据库侧立刻下线，检索的二次校验也不会再放行。
             db.execute(
-                update(Chunk)
-                .where(Chunk.document_id == document.id)
-                .values(index_visible=False)
+                update(Chunk).where(Chunk.document_id == document.id).values(index_visible=False)
             )
             db.add(
                 OutboxEvent(
@@ -124,9 +120,7 @@ class ManagementService:
             )
             return [_version_dict(version) for version in versions]
 
-    def rollback(
-        self, document_id: uuid.UUID, version_number: int, actor: uuid.UUID
-    ) -> dict:
+    def rollback(self, document_id: uuid.UUID, version_number: int, actor: uuid.UUID) -> dict:
         with SessionLocal() as db:
             document = db.get(Document, document_id)
             if not document or document.status == DocumentStatus.DELETED:
@@ -200,9 +194,7 @@ class ManagementService:
             if not source or not target:
                 raise ApiError(404, "NOT_FOUND", "标签不存在")
             source.merged_into_id = target.id
-            for link in db.scalars(
-                select(DocumentTag).where(DocumentTag.tag_id == source.id)
-            ):
+            for link in db.scalars(select(DocumentTag).where(DocumentTag.tag_id == source.id)):
                 if not db.scalar(
                     select(DocumentTag).where(
                         DocumentTag.document_id == link.document_id,
@@ -223,16 +215,15 @@ class ManagementService:
             if not version_id:
                 raise ApiError(409, "CONFLICT", "文档尚未处理完成，无法重新处理")
             stored = _stored_file(db, version_id)
+            from occupational_health.services.standard_access import allowed, UNKNOWN
+
+            if not allowed(getattr(stored, "sha256", None), document.standard_no, document.title):
+                raise ApiError(403, "LICENSE_REQUIRED", UNKNOWN)
             page_count = stored.page_count
             if page_count <= 0:
                 raise ApiError(409, "CONFLICT", "原文件页数未知，无法重新处理")
             document.activation_epoch += 1
-            latest = db.scalar(
-                select(ProcessingJob)
-                .where(ProcessingJob.document_id == document.id)
-                .order_by(ProcessingJob.created_at.desc())
-            )
-            # 重新处理始终使用当前推荐的语义父子块；不再沿用历史任务的旧切分模式。
+            # Reprocessing uses the current split policy even if old jobs have expired.
             chunk_mode = ChunkMode.PARENT_CHILD.value
             job = ProcessingJob(
                 document_id=document.id,

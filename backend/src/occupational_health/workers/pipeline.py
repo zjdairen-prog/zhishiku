@@ -115,9 +115,7 @@ def point_payload(chunk: Chunk, document: Document, tag_ids: list[str]) -> dict:
         "lifecycle_status": document.lifecycle_status.value,
         "document_role": document.document_role.value,
         "standard_no": document.standard_no,
-        "effective_date": _iso(document.effective_date)
-        if document.effective_date
-        else None,
+        "effective_date": _iso(document.effective_date) if document.effective_date else None,
         "uploaded_at": _iso(document.created_at),
         "page_start": chunk.page_start,
         "page_end": chunk.page_end,
@@ -132,16 +130,37 @@ def point_payload(chunk: Chunk, document: Document, tag_ids: list[str]) -> dict:
     }
 
 
-def process_document(job_id: uuid.UUID, file_path: Path, settings) -> None:
+def process_document(job_id: uuid.UUID, file_path: Path, settings, *, page_rules=None) -> None:
     if not file_path.is_file():
         raise FileNotFoundError(f"stored file not found for job {job_id}")
     indexer = _indexer(settings)
     # 异常向上传播，由 tasks.process_document_task 统一决定是否重试（见 P2-9）。
     with closing(indexer.client):
-        _process(job_id, file_path, settings, indexer)
+        if page_rules:
+            _process(job_id, file_path, settings, indexer, page_rules=page_rules)
+        else:
+            _process(job_id, file_path, settings, indexer)
 
 
-def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexer) -> None:
+def _guard_source(db, document, job, settings):
+    from occupational_health.services.standard_access import allowed, UNKNOWN
+
+    version = db.get(DocumentVersion, job.version_id)
+    if not allowed(
+        getattr(version, "content_sha256", None),
+        getattr(document, "standard_no", None),
+        getattr(document, "title", None),
+        root=getattr(settings, "storage_root", None),
+    ):
+        raise ValueError(UNKNOWN)
+
+
+def _process(
+    job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexer, *, page_rules=None
+) -> None:
+    rules = page_rules or {}
+    forced = set(rules.get("ocr", [])) | set(rules.get("turn", []))
+    blanks = set(rules.get("blank", []))
     with SessionLocal() as db:
         job = db.get(ProcessingJob, job_id)
         if not job:
@@ -150,17 +169,22 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
         if not document:
             return
         now = datetime.now(UTC)
+        _guard_source(db, document, job, settings)
         job.status = JobStatus.PARSING
         job.current_stage = JobStage.EXTRACTION
         job.started_at = job.started_at or now
         job.heartbeat_at = now
         # 断点续跑：从上次已处理页之后继续（首次 processed_pages 为 0）。
         # 解析心跳中的进度是估算值，只有已落库的页面才能作为重试起点。
-        start_page = db.scalar(
-            select(func.max(Page.page_number)).where(
-                Page.version_id == job.version_id, Page.pipeline_revision == job.pipeline_revision
+        start_page = (
+            db.scalar(
+                select(func.max(Page.page_number)).where(
+                    Page.version_id == job.version_id,
+                    Page.pipeline_revision == job.pipeline_revision,
+                )
             )
-        ) or 0
+            or 0
+        )
 
         # Chunk 需整体重建（聚合依赖全部页）；Page 仅在首次清空，重试时保留已完成部分。
         db.execute(
@@ -213,6 +237,7 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
         if not _is_pdf(file_path):
             # 旧版伪页数不能用于新版章节分页。
             from occupational_health.services.extraction.document_loader import load_pages
+
             job.total_pages = len(load_pages(file_path))
         pending = range(start_page + 1, job.total_pages + 1)
 
@@ -231,9 +256,7 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
                     if hb_job:
                         hb_job.heartbeat_at = _now()
                         # 整份文档解析期间按模型阶段估算页数，避免一直显示 0/N。
-                        estimated = min(
-                            int(progress * total_pages), max(total_pages - 1, 0)
-                        )
+                        estimated = min(int(progress * total_pages), max(total_pages - 1, 0))
                         if estimated > (hb_job.processed_pages or 0):
                             hb_job.processed_pages = estimated
                         hb_db.commit()
@@ -253,20 +276,18 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
                     # corrections to their text/HTML before chunking.
                     page_segments = {
                         number: [
-                        replace(
-                            segment,
-                            text=normalize_units(correct_ocr_text(segment.text) or ""),
-                            html=correct_ocr_text(segment.html),
-                        )
+                            replace(
+                                segment,
+                                text=normalize_units(correct_ocr_text(segment.text) or ""),
+                                html=correct_ocr_text(segment.html),
+                            )
                             for segment in parsed.segments
                         ]
                         for number, parsed in mineru_pages.items()
                     }
                     # 心跳由独立 session 写入，刷新后再进入逐页写库，避免进度倒退。
                     db.refresh(job)
-                    _LOGGER.info(
-                        "mineru parsed %s pages for job %s", len(mineru_pages), job.id
-                    )
+                    _LOGGER.info("mineru parsed %s pages for job %s", len(mineru_pages), job.id)
                 else:
                     _LOGGER.warning("mineru-kit unavailable, using legacy extractors")
             except Exception as exc:
@@ -286,12 +307,16 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
         ocr_pages: list[int] = []
         if mineru_pages is None:
             for page_number in pending:
+                # These page numbers are issued only for the exact verified PDF.
+                if page_number in forced:
+                    ocr_pages.append(page_number)
+                    continue
                 raw, effective = extract_page_text(
                     file_path, page_number, settings.text_layer_min_chars
                 )
                 # 只要存在文本层就直接采用（哪怕字符较少，如封面/图表页），
                 # 仅当页面完全没有文本（纯扫描件）时才回退 OCR。
-                if effective > 0:
+                if effective > 0 or page_number in blanks:
                     text_pages[page_number] = (raw, effective)
                 else:
                     ocr_pages.append(page_number)
@@ -303,6 +328,7 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
             job.heartbeat_at = _now()
             db.commit()
             ocr_adapter = RapidOcrAdapter()
+            ocr_adapter.clockwise_pages = set(rules.get("turn", []))
             ocr_results = ocr_adapter.recognize_batch(file_path, ocr_pages)
             job.current_stage = JobStage.EXTRACTION
             job.heartbeat_at = _now()
@@ -316,11 +342,7 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
             if mineru_pages is not None:
                 parsed = mineru_pages.get(page_number)
                 raw = parsed.text if parsed else ""
-                source = (
-                    PageSource.OCR
-                    if parsed and parsed.used_ocr
-                    else PageSource.TEXT_LAYER
-                )
+                source = PageSource.OCR if parsed and parsed.used_ocr else PageSource.TEXT_LAYER
                 effective = len([char for char in raw if not char.isspace()])
             elif page_number in ocr_pages:
                 source = PageSource.OCR
@@ -338,7 +360,24 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
                 source = PageSource.TEXT_LAYER
                 raw, effective = text_pages[page_number]
 
-            cleaned, noise = clean_text(raw)
+            text_for_index = raw
+            if page_rules and page_number in rules.get("section_pages", []):
+                # Use the printed heading without losing the isolated number as
+                # a page footer. Never manufacture a missing number.
+                text_for_index = re.sub(r"(?m)^([12])\s*\n\s*(?=范围|规范性引用文件)", r"\1 ", raw)
+                if (
+                    file_path.stem
+                    == "82e3f5dcb2f3de1699b440695f6d8af1ae64c31d492a642d7aca00bcdb8e7191"
+                    and page_number == 4
+                ):
+                    text_for_index = text_for_index.replace(
+                        "不适用于右棉等矿棉", "不适用于石棉等矿棉"
+                    )
+            cleaned, noise = clean_text(text_for_index)
+            if page_rules and (
+                page_number in forced or page_number in rules.get("section_pages", [])
+            ):
+                cleaned = re.sub(r"(?m)^(\d{1,2}(?:\.\d{1,3}){0,4})(?=[一-龥])", r"\1 ", cleaned)
             masked, annotations, _spans = mask_text(cleaned)
             page = Page(
                 version_id=job.version_id,
@@ -409,6 +448,7 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
             number = standard_number(cover)
             if number and re.search(r"[-—–－]\s*\d{4}$", number) and "标准" in cover:
                 document.standard_no = number
+                _guard_source(db, document, job, settings)
                 version = db.get(DocumentVersion, job.version_id)
                 if version:
                     version.standard_no = number
@@ -444,11 +484,7 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
                 parent_id_by_ordinal[chunk_data["ordinal"]] = chunk_id
             page_range = range(chunk_data["page_start"], chunk_data["page_end"] + 1)
             source_types = sorted(
-                {
-                    page_sources[page].value
-                    for page in page_range
-                    if page in page_sources
-                }
+                {page_sources[page].value for page in page_range if page in page_sources}
             )
             masked, _annotations, _spans = mask_text(chunk_data["text"])
             chunk = Chunk(
@@ -487,9 +523,7 @@ def _process(job_id: uuid.UUID, file_path: Path, settings, indexer: QdrantIndexe
             db.add(chunk)
             chunks.append(chunk)
 
-        semantic_chunks = [
-            chunk for chunk in chunks if chunk.chunk_role != ChunkRole.CHILD.value
-        ]
+        semantic_chunks = [chunk for chunk in chunks if chunk.chunk_role != ChunkRole.CHILD.value]
         summary = summarize(page_qualities, settings.ocr_low_confidence)
         summary["chunk_count"] = len(semantic_chunks)
         db.add(
@@ -583,6 +617,7 @@ def _embed_and_publish(job, document, settings, indexer: QdrantIndexer, db) -> N
     if job.target_activation_epoch != document.activation_epoch:
         _LOGGER.info("skip embedding for superseded job %s", job.id)
         return
+    _guard_source(db, document, job, settings)
     # 重新读取，确保拿到人工编辑后的最新文本。
     chunks = list(
         db.scalars(
@@ -594,13 +629,9 @@ def _embed_and_publish(job, document, settings, indexer: QdrantIndexer, db) -> N
             .order_by(Chunk.ordinal)
         )
     )
-    indexable = [
-        chunk for chunk in chunks if chunk.chunk_role != ChunkRole.PARENT.value
-    ]
+    indexable = [chunk for chunk in chunks if chunk.chunk_role != ChunkRole.PARENT.value]
     if not indexable:
-        mark_needs_review(
-            job.document_id, job.version_id, job.id, "确认后没有可入库的文本块"
-        )
+        mark_needs_review(job.document_id, job.version_id, job.id, "确认后没有可入库的文本块")
         return
 
     job.status = JobStatus.EMBEDDING
@@ -629,10 +660,7 @@ def _embed_and_publish(job, document, settings, indexer: QdrantIndexer, db) -> N
         for batch_index, start in enumerate(batches, start=1):
             batch = indexable[start : start + batch_size]
             vectors = embedding.embed(
-                [
-                    _embedding_text(chunk, settings.table_embedding_max_tokens)
-                    for chunk in batch
-                ]
+                [_embedding_text(chunk, settings.table_embedding_max_tokens) for chunk in batch]
             )
             _LOGGER.info(
                 "embedding batch %s/%s done for job %s",
@@ -697,9 +725,7 @@ def _indexer(settings) -> QdrantIndexer:
     return QdrantIndexer(client)
 
 
-def _mark_failed(
-    job_id: uuid.UUID, exc: Exception | None = None, terminal: bool = False
-) -> bool:
+def _mark_failed(job_id: uuid.UUID, exc: Exception | None = None, terminal: bool = False) -> bool:
     """Record a failed attempt and decide whether the task should be retried.
 
     Returns True when the job still has retry budget left (the caller should

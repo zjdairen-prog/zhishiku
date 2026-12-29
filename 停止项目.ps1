@@ -23,6 +23,11 @@ Get-CimInstance Win32_Process -Filter "Name='python.exe'" |
     Where-Object { $_.CommandLine -match 'celery' } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 
+# 停止本项目启动的 Cloudflare Tunnel（只匹配本仓库路径，避免误杀其他隧道）
+Get-CimInstance Win32_Process -Filter "Name='cloudflared.exe'" |
+    Where-Object { $_.CommandLine -match '职业健康知识库.*cloudflared|cloudflared.*职业健康知识库' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+
 Write-Host "服务已停止。"
 Write-Host "基础设施 (PostgreSQL/Redis/Qdrant) 仍在运行。"
 Write-Host "如需一并停止，请运行: docker compose -f deploy\compose.yaml down"

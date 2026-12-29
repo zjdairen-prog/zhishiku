@@ -55,6 +55,38 @@ def expected() -> dict[str, str]:
 
 
 @lru_cache(maxsize=1)
+def page_variants():
+    """Extra physical bindings for the same logical review, never new review IDs."""
+    variants = parse(Path(__file__).with_name("verified_page_variants.json").read_bytes())
+    for tid, row in variants.items():
+        if (
+            tid not in expected()
+            or not re.fullmatch("[a-f0-9]{64}", row["checksum"])
+            or row["checksum"] in expected().values()
+            or not row["key"].startswith(row["sha256"] + ":")
+            or row["sha256"] != "0395a78ffcf62e8e55bbd1cd84ba006f9a13e1ad8c1f82a9412eebb975a25d56"
+            or len(row["text"]) != row["pages"][1] - row["pages"][0] + 1
+            or any(row["pages"][0] <= p <= row["pages"][1] for p in (4, 14))
+        ):
+            raise ValueError("同版校订与核对范围不符")
+    if len({r["checksum"] for r in variants.values()}) != len(variants):
+        raise ValueError("重复的同版校订")
+    return variants
+
+
+def binding_digest(tid, digest):
+    v = page_variants().get(tid)
+    return v["checksum"] if v and digest == v["sha256"] else expected().get(tid)
+
+
+def logical_digest(key, signature):
+    for tid, v in page_variants().items():
+        if v["key"] == key and v["checksum"] == signature:
+            return expected()[tid]
+    return signature
+
+
+@lru_cache(maxsize=1)
 def release() -> tuple[str, dict[str, dict]]:
     doc = parse(Path(__file__).with_name("reviewed_table_updates.json").read_bytes())
     if doc.get("format") != 1 or not doc.get("version") or not doc.get("updates"):

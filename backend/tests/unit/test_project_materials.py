@@ -309,16 +309,16 @@ def test_same_job_wrong_workshop_in_comparison():
 
 
 def test_scan_page_keeps_warning_and_cannot_compare(tmp_path, monkeypatch):
-    import pymupdf
+    from reportlab.pdfgen.canvas import Canvas
+    from reportlab.lib.utils import ImageReader
+    from PIL import Image
 
     from occupational_health.services.reporting import project_files
 
     doc = tmp_path / "噪声检测报告.pdf"
-    with pymupdf.open() as pdf:
-        page = pdf.new_page()
-        image = page.get_pixmap().tobytes("png")
-        page.insert_image(page.rect, stream=image)
-        pdf.save(doc)
+    pdf=Canvas(str(doc),pagesize=(595,842))
+    pdf.drawImage(ImageReader(Image.new("RGB",(20,20),"white")),0,0,595,842)
+    pdf.save()
     raw = next(m for m in bundle(3)["materials"] if "检测报告" in m["name"])
     monkeypatch.setattr(
         project_files, "_scan", lambda page, engine: (engine, raw["segments"][0]["text"])

@@ -1,0 +1,123 @@
+# Isolated distribution stack. Use kbctl to create and validate the four volumes.
+x-common: &common
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+x-environment: &environment
+  OH_ENV: production
+  OH_DATABASE_URL: ${KB_DB_URL:?}
+  OH_REDIS_URL: redis://:${KB_REDIS:?}@redis:6379/0
+  OH_QDRANT_URL: http://qdrant:6333
+  OH_QDRANT_API_KEY: ${KB_QDRANT:?}
+  OH_STORAGE_ROOT: /storage
+  OH_SESSION_SECRET: ${KB_SESSION:?}
+  OH_COOKIE_SECURE: "false"
+  OH_EMBEDDING_URL: http://vector:8001
+  OH_EMBEDDING_QUERY_TIMEOUT_SECONDS: 60
+  OH_EMBEDDING_BATCH_SIZE: 4
+  OH_QWEN_REVISION: ${KB_REVISION:?}
+  KB_WEIGHTS: ${KB_WEIGHTS:?}
+  OH_MINERU_ENABLED: "false"
+  OH_MCP_ALLOWED_HOSTS: "127.0.0.1,localhost"
+  NO_PROXY: "localhost,127.0.0.1,api,postgres,qdrant,redis,vector"
+
+x-app: &app
+  <<: *common
+  image: ${KB_APP_IMAGE:?}
+  environment: *environment
+  volumes: ["files:/storage"]
+  stop_grace_period: 120s
+
+x-worker: &worker
+  <<: *app
+  healthcheck:
+    test: ["CMD-SHELL", "celery -A occupational_health.workers.celery_app inspect ping -d celery@$$HOSTNAME -t 5 | grep -q pong"]
+    interval: 35s
+    timeout: 15s
+    retries: 4
+    start_period: 10s
+
+services:
+  postgres:
+    <<: *common
+    image: ${KB_PG_IMAGE:?}
+    environment:
+      POSTGRES_DB: ${KB_DATABASE:?}
+      POSTGRES_USER: ${KB_OWNER:?}
+      POSTGRES_PASSWORD: ${KB_POSTGRES:?}
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 4s
+      retries: 40
+  redis:
+    <<: *common
+    image: ${KB_REDIS_IMAGE:?}
+    environment:
+      REDISCLI_AUTH: ${KB_REDIS:?}
+    command: ["sh","-ec","exec redis-server --appendonly yes --requirepass \"$$REDISCLI_AUTH\""]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+  qdrant:
+    <<: *common
+    image: ${KB_QD_IMAGE:?}
+    environment:
+      QDRANT__SERVICE__API_KEY: ${KB_QDRANT:?}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes: ["qdrant-data:/qdrant/storage"]
+  vector:
+    <<: *common
+    image: ${KB_VECTOR_IMAGE:?}
+    environment:
+      OH_MODEL_ROOT: /models
+      OH_QWEN_REVISION: ${KB_REVISION:?}
+      OH_EMBEDDING_DEVICE: cpu
+      OH_EMBEDDING_BATCH_SIZE: 2
+      EMBEDDING_CPU_THREADS: 3
+    volumes:
+      - type: bind
+        source: ${KB_MODELS:?}
+        target: /models
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health',timeout=5)"]
+      interval: 7s
+      timeout: 8s
+      retries: 10
+      start_period: 120s
+  api:
+    <<: *app
+    environment:
+      <<: *environment
+      OH_FRONTEND_DIST: /opt/oh/web
+    ports: ["127.0.0.1:${KB_PORT:?}:8000"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health/live',timeout=5)"]
+      interval: 8s
+      timeout: 7s
+      retries: 12
+  worker:
+    <<: *worker
+    command: ["python","-m","celery","-A","occupational_health.workers.celery_app","worker","--pool=solo","--concurrency=1","-Q","celery"]
+  indexing:
+    <<: *worker
+    command: ["python","-m","celery","-A","occupational_health.workers.celery_app","worker","--pool=solo","--concurrency=1","-Q","embedding"]
+  tools:
+    <<: *app
+    restart: "no"
+    profiles: [maintenance]
+
+volumes:
+  postgres-data: {external: true, name: "${KB_INSTANCE:?}_pg"}
+  redis-data: {external: true, name: "${KB_INSTANCE:?}_redis"}
+  qdrant-data: {external: true, name: "${KB_INSTANCE:?}_qdrant"}
+  files: {external: true, name: "${KB_INSTANCE:?}_files"}

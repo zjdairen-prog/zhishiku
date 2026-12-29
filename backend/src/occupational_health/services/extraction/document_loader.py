@@ -4,7 +4,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-import fitz  # PyMuPDF
+from occupational_health.services.extraction.pdf_reader import text_pages
 from markdown_it import MarkdownIt
 
 from occupational_health.core.errors import ApiError
@@ -70,13 +70,7 @@ def extract_page_text(path: Path, page_number: int, min_chars: int) -> tuple[str
 
 
 def _load_pdf_pages(path: Path) -> list[str]:
-    document = fitz.open(path)
-    try:
-        if document.needs_pass:
-            raise ApiError(400, "PDF_ENCRYPTED", "文档已加密，无法解析")
-        return [document[i].get_text("text") or "" for i in range(document.page_count)]
-    finally:
-        document.close()
+    return text_pages(path)
 
 
 def _load_docx_pages(path: Path) -> list[str]:

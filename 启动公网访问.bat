@@ -4,6 +4,7 @@ setlocal
 
 set "ROOT=%~dp0"
 set "CFG=%ROOT%deploy\cloudflared\config.yml"
+if not exist "%CFG%" set "CFG=%ROOT%var\cloudflared\config.yml"
 set "PATH=%PATH%;C:\Program Files (x86)\cloudflared;C:\Program Files\cloudflared"
 
 where cloudflared >nul 2>nul

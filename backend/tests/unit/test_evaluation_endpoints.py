@@ -166,16 +166,25 @@ async def test_search_hint_then_collect_all_pages_without_skipping_unmatched_ite
             seen.extend(page["searched_ids"])
             assert page["next_offset"] == (len(seen) if len(seen) < len(expected) else None)
             for item in searched:
-                if item["id"] == EXTRA["id"]:
+                if item["id"] == "ppe":
+                    decision = item["evidence"]
+                    assert decision["state"] == "review" and not decision["sources"]
+                    assert (
+                        decision["permission_required"]
+                        and decision["reference_only"]["standard"] == "GB 39800.1-2020"
+                    )
+                elif item["id"] == EXTRA["id"]:
                     assert item["evidence"]["sources"][0]["pages"] == "3-4"
                 else:
                     assert item["evidence"]["state"] == "review"
         assert seen == expected
-        assert services.searches[1:] == [(item["query"], AS_OF) for item in plan["items"]]
+        open_items = [item for item in plan["items"] if item["id"] != "ppe"]
+        assert len(open_items) == len(expected) - 1
+        assert services.searches[1:] == [(item["query"], AS_OF) for item in open_items]
         for invalid_args in ({"offset": len(seen) + 1}, {"batch_size": 6}):
             invalid = await client.call_tool("prepare_evaluation", {**PROJECT, **invalid_args})
             assert not invalid.ok and invalid.status == 400
-        assert len(services.searches) == len(seen) + 1
+        assert len(services.searches) == len(open_items) + 1
         lookup = await call(client, "search_knowledge", query=EXTRA["query"], as_of=AS_OF)
         assert not lookup.get("evaluation_plan")
         assert lookup["results"][0]["version_check"]["status"] == "eligible"

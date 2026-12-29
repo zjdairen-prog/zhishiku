@@ -110,9 +110,7 @@ class DocumentService:
             else self.settings.chunk_overlap_tokens
         )
         if not 0 <= overlap <= 4096:
-            raise ApiError(
-                400, "VALIDATION_ERROR", "重叠长度需在 0-4096 tokens 之间"
-            )
+            raise ApiError(400, "VALIDATION_ERROR", "重叠长度需在 0-4096 tokens 之间")
         # 目标/上限只约束固定大小模式；结构/句子模式只用重叠做前缀复制。
         if mode == ChunkMode.FIXED and not 0 <= overlap < target <= maximum:
             raise ApiError(
@@ -120,12 +118,16 @@ class DocumentService:
                 "VALIDATION_ERROR",
                 "切分参数需满足：重叠 < 目标长度 ≤ 最大长度",
             )
+        from occupational_health.services.standard_access import allowed, UNKNOWN
+
+        digest = _sha256(file_path)
+        if not allowed(digest, filename, title, root=self.storage_root):
+            raise ApiError(403, "LICENSE_REQUIRED", UNKNOWN)
         validated = validate_document(
             file_path,
             self.settings.max_file_size_bytes,
             self.settings.max_pages_per_file,
         )
-        digest = _sha256(file_path)
         storage = PrivateFileStorage(self.storage_root)
         with file_path.open("rb") as stream:
             storage_key = storage.save(stream, digest, file_path.suffix.lower())
@@ -157,8 +159,10 @@ class DocumentService:
                 title=title or filename,
                 standard_no=standard_number(title or "") or standard_number(filename),
                 document_role=(
-                    DocumentRole.AMENDMENT if "修改单" in (title or filename)
-                    else DocumentRole.CORRIGENDUM if "勘误" in (title or filename)
+                    DocumentRole.AMENDMENT
+                    if "修改单" in (title or filename)
+                    else DocumentRole.CORRIGENDUM
+                    if "勘误" in (title or filename)
                     else DocumentRole.MAIN
                 ),
                 category_id=category.id,
@@ -168,9 +172,7 @@ class DocumentService:
             )
             db.add(document)
             db.flush()
-            stored = db.scalar(
-                select(StoredFile).where(StoredFile.sha256 == digest)
-            )
+            stored = db.scalar(select(StoredFile).where(StoredFile.sha256 == digest))
             if stored is None:
                 stored = StoredFile(
                     sha256=digest,
@@ -288,7 +290,6 @@ class DocumentService:
             db.flush()
         db.add(DocumentTag(document_id=document.id, tag_id=tag.id))
 
-
     def _sync_lifecycle(self, document: Document) -> None:
         client = QdrantClient(
             url=self.settings.qdrant_url,
@@ -382,14 +383,12 @@ class DocumentService:
                     .order_by(DocumentRelation.created_at)
                 )
             )
-            document_ids = {
-                row.source_document_id for row in rows
-            } | {row.target_document_id for row in rows}
+            document_ids = {row.source_document_id for row in rows} | {
+                row.target_document_id for row in rows
+            }
             documents = {
                 document.id: document
-                for document in db.scalars(
-                    select(Document).where(Document.id.in_(document_ids))
-                )
+                for document in db.scalars(select(Document).where(Document.id.in_(document_ids)))
             }
             return [
                 {
@@ -458,6 +457,7 @@ class DocumentService:
                 "volume_no": volume_no,
                 "note": note,
             }
+
     def get_document(self, document_id: uuid.UUID) -> dict:
         with SessionLocal() as db:
             document = db.get(Document, document_id)
@@ -475,9 +475,7 @@ class DocumentService:
             category = db.get(Category, document.category_id)
             tags = list(
                 db.scalars(
-                    select(Tag)
-                    .join(DocumentTag)
-                    .where(DocumentTag.document_id == document.id)
+                    select(Tag).join(DocumentTag).where(DocumentTag.document_id == document.id)
                 )
             )
             version = (
@@ -491,9 +489,7 @@ class DocumentService:
             category = categories.get(document.category_id)
             tags = tags_by_doc.get(document.id, [])
             version = (
-                versions.get(document.current_version_id)
-                if document.current_version_id
-                else None
+                versions.get(document.current_version_id) if document.current_version_id else None
             )
             stored = files.get(version.file_id) if version else None
         return {
@@ -540,16 +536,12 @@ class DocumentService:
             categories = (
                 {
                     row.id: row
-                    for row in db.scalars(
-                        select(Category).where(Category.id.in_(category_ids))
-                    )
+                    for row in db.scalars(select(Category).where(Category.id.in_(category_ids)))
                 }
                 if category_ids
                 else {}
             )
-        version_ids = {
-            doc.current_version_id for doc in documents if doc.current_version_id
-        }
+        version_ids = {doc.current_version_id for doc in documents if doc.current_version_id}
         version_files = (
             db.execute(
                 select(DocumentVersion, StoredFile)
@@ -560,9 +552,7 @@ class DocumentService:
             else []
         )
         versions = {version.id: version for version, _ in version_files}
-        files = {
-            stored.id: stored for _, stored in version_files if stored is not None
-        }
+        files = {stored.id: stored for _, stored in version_files if stored is not None}
         tag_rows = db.execute(
             select(DocumentTag.document_id, Tag)
             .join(Tag, Tag.id == DocumentTag.tag_id)
@@ -654,33 +644,24 @@ class DocumentService:
         as_of: str = "",
     ) -> tuple[list[dict], dict]:
         with SessionLocal() as db:
-            statement = select(Document).where(
-                Document.status != DocumentStatus.DELETED
-            )
+            statement = select(Document).where(Document.status != DocumentStatus.DELETED)
             if status:
                 statement = statement.where(Document.status == status)
             if category_id:
                 statement = statement.where(Document.category_id == category_id)
             total = db.scalar(select(func.count()).select_from(statement.subquery()))
             column = (
-                Document.created_at
-                if sort.lstrip("-") == "created_at"
-                else Document.updated_at
+                Document.created_at if sort.lstrip("-") == "created_at" else Document.updated_at
             )
             statement = (
-                statement.order_by(
-                    column.asc() if not sort.startswith("-") else column.desc()
-                )
+                statement.order_by(column.asc() if not sort.startswith("-") else column.desc())
                 .order_by(Document.id)
                 .offset((page - 1) * page_size)
                 .limit(page_size)
             )
             documents = list(db.scalars(statement))
             prefetch = self._prefetch_document_relations(db, documents)
-            items = [
-                self._document_dict(db, document, prefetch)
-                for document in documents
-            ]
+            items = [self._document_dict(db, document, prefetch) for document in documents]
             if as_of and items:
                 from occupational_health.services.reporting.catalog import (
                     assess_version,
@@ -688,9 +669,7 @@ class DocumentService:
                 )
 
                 records = load_catalog(db, {doc.id for doc in documents})
-                checks = {
-                    str(row["document_id"]): assess_version(row, as_of) for row in records
-                }
+                checks = {str(row["document_id"]): assess_version(row, as_of) for row in records}
                 for item in items:
                     item["version_check"] = checks.get(item["id"])
             return items, self._list_meta(total or 0, page, page_size)
@@ -718,9 +697,7 @@ class DocumentService:
             if notes is not None:
                 document.notes = notes
             if tags is not None:
-                db.execute(
-                    select(DocumentTag).where(DocumentTag.document_id == document.id)
-                )
+                db.execute(select(DocumentTag).where(DocumentTag.document_id == document.id))
                 for row in db.scalars(
                     select(DocumentTag).where(DocumentTag.document_id == document.id)
                 ):
@@ -748,10 +725,17 @@ class DocumentService:
             )
             if not version:
                 raise ApiError(404, "NOT_FOUND", "文档尚未处理完成")
+            from occupational_health.services.standard_access import allowed, UNKNOWN
+
+            if not allowed(
+                getattr(version, "content_sha256", None),
+                getattr(document, "standard_no", None),
+                getattr(document, "title", None),
+                root=self.storage_root,
+            ):
+                raise ApiError(403, "LICENSE_REQUIRED", UNKNOWN)
             page = db.scalar(
-                select(Page).where(
-                    Page.version_id == version.id, Page.page_number == page_number
-                )
+                select(Page).where(Page.version_id == version.id, Page.page_number == page_number)
             )
             if not page:
                 raise ApiError(404, "NOT_FOUND", "页面不存在")
@@ -840,11 +824,15 @@ class DocumentService:
             db.add(
                 JobEvent(
                     job_id=job.id,
-                    sequence=(db.scalar(
-                        select(func.count())
-                        .select_from(JobEvent)
-                        .where(JobEvent.job_id == job.id)
-                    ) or 0) + 1,
+                    sequence=(
+                        db.scalar(
+                            select(func.count())
+                            .select_from(JobEvent)
+                            .where(JobEvent.job_id == job.id)
+                        )
+                        or 0
+                    )
+                    + 1,
                     from_status=JobStatus.FAILED.value,
                     to_status=JobStatus.QUEUED.value,
                     stage=JobStage.VALIDATION.value,
@@ -917,9 +905,7 @@ class DocumentService:
             if job_ids:
                 statement = statement.where(ProcessingJob.id.in_(job_ids))
             total = db.scalar(select(func.count()).select_from(statement.subquery()))
-            jobs = list(
-                db.scalars(statement.offset((page - 1) * page_size).limit(page_size))
-            )
+            jobs = list(db.scalars(statement.offset((page - 1) * page_size).limit(page_size)))
             file_map = _job_file_map(db, jobs)
             return [_job_dict(job, file_map.get(job.id)) for job in jobs], self._list_meta(
                 total or 0, page, page_size
@@ -942,9 +928,7 @@ class DocumentService:
             status_counts = {
                 status.value: count
                 for status, count in db.execute(
-                    select(Document.status, func.count())
-                    .where(active)
-                    .group_by(Document.status)
+                    select(Document.status, func.count()).where(active).group_by(Document.status)
                 ).all()
             }
             total = sum(status_counts.values())
@@ -966,19 +950,12 @@ class DocumentService:
             ).all()
             recent = list(
                 db.scalars(
-                    select(Document)
-                    .where(active)
-                    .order_by(Document.updated_at.desc())
-                    .limit(100)
+                    select(Document).where(active).order_by(Document.updated_at.desc()).limit(100)
                 )
             )
             category_map = {category.id: category for category, _ in category_rows}
-            prefetch = self._prefetch_document_relations(
-                db, recent, categories=category_map
-            )
-            recent_documents = [
-                self._document_dict(db, document, prefetch) for document in recent
-            ]
+            prefetch = self._prefetch_document_relations(db, recent, categories=category_map)
+            recent_documents = [self._document_dict(db, document, prefetch) for document in recent]
         return {
             "total": total,
             "status_counts": status_counts,
@@ -1009,9 +986,7 @@ class DocumentService:
                     "active": category.active,
                 }
                 for category in db.scalars(
-                    select(Category)
-                    .where(Category.active.is_(True))
-                    .order_by(Category.sort_order)
+                    select(Category).where(Category.active.is_(True)).order_by(Category.sort_order)
                 )
             ]
 
@@ -1030,9 +1005,7 @@ class DocumentService:
                 "active": category.active,
             }
 
-    def list_tags(
-        self, q: str | None, page: int, page_size: int
-    ) -> tuple[list[dict], dict]:
+    def list_tags(self, q: str | None, page: int, page_size: int) -> tuple[list[dict], dict]:
         with SessionLocal() as db:
             statement = select(Tag).where(Tag.merged_into_id.is_(None))
             if q:
@@ -1045,9 +1018,9 @@ class DocumentService:
                     .limit(page_size)
                 )
             )
-            return [
-                {"id": str(tag.id), "name": tag.name} for tag in tags
-            ], self._list_meta(total or 0, page, page_size)
+            return [{"id": str(tag.id), "name": tag.name} for tag in tags], self._list_meta(
+                total or 0, page, page_size
+            )
 
     def create_tag(self, name: str) -> dict:
         with SessionLocal() as db:
@@ -1111,9 +1084,7 @@ def _job_file_map(
     return {row[0]: (row[1], row[2]) for row in rows}
 
 
-def _job_dict(
-    job: ProcessingJob, info: tuple[str | None, str | None] | None = None
-) -> dict:
+def _job_dict(job: ProcessingJob, info: tuple[str | None, str | None] | None = None) -> dict:
     filename, document_title = info or (None, None)
     return {
         "id": str(job.id),
@@ -1136,9 +1107,7 @@ def _job_dict(
         "heartbeat_at": job.heartbeat_at,
         "retry_of_job_id": str(job.retry_of_job_id) if job.retry_of_job_id else None,
         "error": (
-            {"code": job.error_code, "message": job.safe_error_message}
-            if job.error_code
-            else None
+            {"code": job.error_code, "message": job.safe_error_message} if job.error_code else None
         ),
         "created_at": job.created_at,
         "started_at": job.started_at,

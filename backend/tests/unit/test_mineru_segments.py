@@ -13,7 +13,10 @@ class _Settings:
 
 
 def _adapter(tmp_path: Path) -> tuple[MineruAdapter, Path]:
-    adapter = MineruAdapter(_Settings())
+    # Local segmentation must not load the operator's private cloud settings.
+    settings = _Settings()
+    settings.storage_root = tmp_path
+    adapter = MineruAdapter(settings)
     adapter.available = lambda: True  # type: ignore[method-assign]
     pdf = tmp_path / "dummy.pdf"
     pdf.write_bytes(b"not-a-real-pdf")

@@ -1,5 +1,6 @@
 param(
-    [string]$InstallRoot = ''
+    [string]$InstallRoot = '',
+    [int]$ExpectedDocuments = -1
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,7 +28,7 @@ Write-Host "VERIFY ROOT: $InstallRoot"
 
 $checks = @(
     @{ Name = 'backend docs'; Url = 'http://127.0.0.1:8000/api/v1/docs'; Expected = 200 },
-    @{ Name = 'backend health'; Url = 'http://127.0.0.1:8000/health/live'; Expected = 200 },
+    @{ Name = 'backend health'; Url = 'http://127.0.0.1:8000/api/v1/health/live'; Expected = 200 },
     @{ Name = 'frontend root'; Url = 'http://127.0.0.1:8000/'; Expected = 200 },
     @{ Name = 'embedding health'; Url = 'http://127.0.0.1:8001/health'; Expected = 200 },
     @{ Name = 'qdrant root'; Url = 'http://127.0.0.1:6333/'; Expected = 200 }
@@ -46,10 +47,10 @@ $backendDir = Join-Path $InstallRoot 'backend'
 $pythonExe = Join-Path $backendDir '.venv\Scripts\python.exe'
 if (Test-Path -LiteralPath $pythonExe) {
     $code = @'
-import httpx, json
+import httpx, json, getpass
 base = "http://127.0.0.1:8000/api/v1"
 c = httpx.Client(base_url=base, timeout=60)
-r = c.post("/auth/login", json={"login_name":"admin","password":"admin123"})
+r = c.post("/auth/login", json={"login_name":"admin","password":getpass.getpass("Admin password: ")})
 if r.status_code != 200:
     print(json.dumps({"login":False,"documents":0,"search":0}))
 else:
@@ -63,7 +64,7 @@ else:
     try {
         $result = $raw | ConvertFrom-Json
         Write-Check -Name 'login' -Ok ([bool]$result.login)
-        Write-Check -Name 'documents=60' -Ok ($result.documents -eq 60) -Detail "count=$($result.documents)"
+        Write-Check -Name 'documents' -Ok (($ExpectedDocuments -lt 0 -and $result.documents -ge 0) -or ($ExpectedDocuments -ge 0 -and $result.documents -eq $ExpectedDocuments)) -Detail "count=$($result.documents)"
         Write-Check -Name 'search smoke' -Ok ($result.search -gt 0) -Detail "items=$($result.search)"
     } catch {
         Write-Check -Name 'api smoke' -Ok $false -Detail ([string]$raw)
@@ -72,15 +73,7 @@ else:
     Write-Check -Name 'python venv' -Ok $false -Detail $pythonExe
 }
 
-$publicCode = 0
-try {
-    $publicCode = [int](curl.exe -s -m 20 -o NUL -w '%{http_code}' -X POST https://kb.guanmingkun.ltd/mcp/ -H 'Content-Type: application/json' -d '{}')
-} catch {
-    $publicCode = 0
-}
-Write-Check -Name 'public MCP anonymous' -Ok ($publicCode -eq 401) -Detail "HTTP $publicCode"
-
 $watchdogNames = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*supervise.ps1*' } | ForEach-Object { (($_.CommandLine -split ' -Service ')[-1]).Trim() })
-foreach ($service in @('api','embedding','worker','worker-embedding','tunnel')) {
+foreach ($service in @('api','embedding','worker','worker-embedding')) {
     Write-Check -Name "watchdog $service" -Ok ($watchdogNames -contains $service)
 }

@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from dataclasses import replace
 
-import pymupdf
+from occupational_health.services.extraction.pdf_reader import layout
 
 from occupational_health.services.extraction.latex import normalize_units
 from occupational_health.services.extraction.table_html import (
@@ -135,10 +135,9 @@ def restore_breaks(rows: list[list[TableCell]], native: list[list[str]]) -> list
 def _native_cells(page) -> list[list[str]]:
     # Table.extract may place a subscript on a line of its own. Use the text layer's
     # reading order inside the detected cell rectangles.
-    text_page = page.get_textpage()
     return [
-        [page.get_textbox(box, textpage=text_page).strip() if box else "" for box in row.cells]
-        for table in page.find_tables().tables
+        [page.crop(box).extract_text().strip() if box else "" for box in row.cells]
+        for table in page.find_tables()
         for row in table.rows
     ]
 
@@ -186,7 +185,8 @@ def _needs_native(rows: list[list[TableCell]]) -> bool:
 
 def reconcile_pdf(path, pages) -> None:
     """Run before joining tables across pages so row identities stay page-local."""
-    with pymupdf.open(path) as pdf:
+    with layout(path) as doc:
+        pdf = doc.pages
         for number, parsed in pages.items():
             if parsed.used_ocr or not 1 <= number <= len(pdf):
                 continue
@@ -194,7 +194,7 @@ def reconcile_pdf(path, pages) -> None:
             native = None
             for idx, segment in enumerate(parsed.segments):
                 if segment.kind == "text" and _UNIT_NOISE.search(segment.text):
-                    text = verify_inline_units(segment.text, page.get_text())
+                    text = verify_inline_units(segment.text, page.extract_text())
                     parsed.segments[idx] = replace(segment, text=text)
                 if segment.kind != "table" or not segment.html:
                     continue

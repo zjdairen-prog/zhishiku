@@ -9,6 +9,8 @@ from pathlib import Path
 SOURCES = json.loads(Path(__file__).with_name("verified_sources.json").read_text(encoding="utf-8"))
 ADDED = json.loads(Path(__file__).with_name("added_sources.json").read_text(encoding="utf-8"))
 SOURCES.update(ADDED)
+OFFICIAL_FILES = json.loads(Path(__file__).with_name("official_variants.json").read_bytes())
+SOURCES.update(OFFICIAL_FILES)
 CHECKED_ON = "2026-12-25"
 # Only the editions rechecked for the focused source review get the later date.
 FOCUSED_ON = "2026-12-28"
@@ -75,13 +77,22 @@ def _chemical_links(record: dict, basis: str, reasons: list[str]) -> list[dict]:
     return change_rows(basis, digest="" if main else digest)
 
 
+# The installer presents these exact, reviewed originals with readable titles.
+# Never infer equivalence from an arbitrary filename, year or standard number.
+_RELEASE_TITLES = {
+    "1fda5167317a55be7db01f98645bb50ae9c514127fcc3d95dbf90010264a0d02": "GBZ 2.1-2019 工作场所有害因素职业接触限值 第1部分 化学有害因素",
+    "3446e89ec49faa862fcfad0e27ebdd983a1b2e8fc43b7cad2ebbff152312076c": "GBZ 2.1-2019 第1号修改单",
+    "f1f0151530922fe8e57d22a270a9fd41642d84cd40a83144f918f218540125c2": "煤矿安全规程（应急管理部令第17号）",
+}
+
+
 def reviewed_version(record: dict, basis: date | None, reasons: list[str], excluded: bool) -> dict:
     digest = record["file_sha256"]
     entry = SOURCES[digest]
     day = basis.isoformat() if basis else ""
     start, transfer, end = entry["effective"], entry["from"], entry["to"]
     if (
-        record.get("title") != entry["title"]
+        record.get("title") not in (entry["title"], _RELEASE_TITLES.get(digest, entry["title"]))
         or (record.get("standard_no") or "") not in (entry["catalog_no"], entry["no"])
         or record.get("document_role", "main") != entry["role"]
         or (record.get("edition_year") and str(record["edition_year"]) not in entry["no"])
@@ -91,7 +102,13 @@ def reviewed_version(record: dict, basis: date | None, reasons: list[str], exclu
         value = record.get(field)
         if value and str(value)[:10] != expected:
             reasons.append("目录日期与核实记录不一致，须复核")
-    checked = FOCUSED_ON if digest in FOCUSED else CHECKED_ON
+    checked = (
+        "2026-12-29"
+        if digest in OFFICIAL_FILES
+        else FOCUSED_ON
+        if digest in FOCUSED
+        else CHECKED_ON
+    )
     if day > checked:
         reasons.append("评价基准日晚于版本核查日，请补查后续公告")
     if day and start and day < start:
@@ -127,6 +144,14 @@ def reviewed_version(record: dict, basis: date | None, reasons: list[str], exclu
         "scope_page": entry["page"],
         "verification_note": entry["note"],
         "sources": entry["urls"],
+        **(
+            {
+                "restricted_pages": [4, 14],
+                "restriction": "GBZ 331 所引通风与空调工程验收规范编号有差异，须核实原件和勘误",
+            }
+            if entry["no"] == "GBZ 331-2024"
+            else {}
+        ),
         **(
             {
                 "requirement_row": entry["requirement_row"],
